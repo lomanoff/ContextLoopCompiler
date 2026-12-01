@@ -65,6 +65,14 @@ Or:
 
 ```bash
 npm run ingest-example
+npm run closure-example
+```
+
+Context closure (plan → ingest loop, writes `examples/closure-bundle.json`):
+
+```bash
+npm run closure-example
+node dist/cli.js verify examples/context-closure.isl --bundle examples/closure-bundle.json
 ```
 
 ## CLI (MVP)
@@ -81,6 +89,7 @@ npm run ingest-example
 | `clc vcir <file.isl>` | Print VCIR JSON |
 | `clc context plan <file.isl>` | JSON list of `CONTEXT need` refs |
 | `clc context ingest <file.isl> --bundle path --root dir` | Merge `file:` need slices into bundle (idempotent `meta.ingest` hashes) |
+| `clc context closure <file.isl> [--bundle path] [--root dir] [--max-rounds N]` | Loop plan → ingest until ISL bundle refs resolve (JSON `closed`, `remainingNeeds`) |
 | `clc context help` | Context loop subcommands |
 
 ## LLM slot fill (hook)

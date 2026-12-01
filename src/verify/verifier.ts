@@ -139,7 +139,7 @@ function resolveModuleRef(
   return composedFrom.some((c) => c.alias === alias);
 }
 
-function resolveRefInBundle(ref: string, bundle: ContextBundle): boolean {
+export function resolveRefInBundle(ref: string, bundle: ContextBundle): boolean {
   if (ref.startsWith("slot:")) return true;
   const normalized = ref.replace(/^bundle:/, "");
   if (bundle.symbols[normalized]) return true;

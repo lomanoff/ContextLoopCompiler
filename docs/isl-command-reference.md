@@ -226,6 +226,16 @@ EMIT sbp
 | `clc vcir <file.isl>` | Вывести VCIR JSON |
 | `clc context plan <file.isl>` | Список `CONTEXT need` для loop |
 | `clc context ingest <file.isl> --bundle path --root dir` | Влить `file:` срезы в Context Bundle (идемпотентно, `meta.ingest`) |
+| `clc context closure <file.isl> [--bundle path] [--root dir] [--max-rounds N]` | Цикл plan→ingest, пока ссылки bundle в ISL не закроются; JSON `{ closed, rounds, remainingNeeds[], bundlePath?, bundleHash? }` |
+
+**Context Bundle (closure):** обязательны `version` и `symbols`; для идемпотентного ingest — `meta.ingest[]` с `{ ref, contentHash }`; после ingest — `hash` (sha256 контента без поля hash). Старые `examples/bundle.json` и `bundle-order.json` без `meta` остаются валидными.
+
+При неполном closure `clc verify` по-прежнему выдаёт `ref.unresolved`, `ref.import`, `assert_ctx` для отсутствующих символов.
+
+```bash
+npm run closure-example
+clc verify examples/context-closure.isl --bundle examples/closure-bundle.json
+```
 
 ---
 

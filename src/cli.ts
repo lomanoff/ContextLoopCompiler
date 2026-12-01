@@ -5,9 +5,10 @@ import { Command } from "commander";
 import { islToVcir } from "./compile/isl-to-vcir.js";
 import { emitTypeScriptSkeleton } from "./emit/typescript.js";
 import { parseAndValidateIsl } from "./parser/index.js";
-import { parseBundle } from "./schemas/bundle.js";
+import { assertBundleClosureReady, parseBundle } from "./schemas/bundle.js";
 import { contextPlanRefs } from "./context/plan.js";
 import { emptyBundle, ingestContextPlan } from "./context/ingest.js";
+import { runContextClosure } from "./context/closure.js";
 import { fillTypeScriptModules } from "./fill/typescript.js";
 import { parseLlmProviderId, defaultLlmProviderFromEnv } from "./fill/llm-provider.js";
 import { runTscOracle } from "./fill/tsc-oracle.js";
@@ -294,6 +295,52 @@ context
   });
 
 context
+  .command("closure <isl>")
+  .description("Loop CONTEXT plan → ingest until bundle refs resolve or --max-rounds")
+  .option("--bundle <path>", "Context Bundle JSON (read/write)", "context-closure-bundle.json")
+  .option("--root <dir>", "Root directory for file: refs", ".")
+  .option("--max-rounds <n>", "Maximum ingest rounds", "8")
+  .action(
+    (islPath: string, opts: { bundle: string; root: string; maxRounds: string }) => {
+      const { document, errors } = loadIsl(islPath);
+      if (errors.length > 0) {
+        for (const e of errors) console.error(e);
+        process.exitCode = 1;
+        return;
+      }
+      const bundlePath = resolve(opts.bundle);
+      let bundle = emptyBundle();
+      if (existsSync(bundlePath)) {
+        bundle = loadBundle(bundlePath) ?? emptyBundle();
+      }
+      try {
+        assertBundleClosureReady(bundle);
+      } catch (e) {
+        console.error(String(e));
+        process.exitCode = 1;
+        return;
+      }
+      const maxRounds = Math.max(1, Number.parseInt(opts.maxRounds, 10) || 8);
+      const rootDir = resolve(opts.root);
+      const result = runContextClosure(document, { bundle, rootDir, maxRounds });
+      for (const w of result.lastIngest?.warnings ?? []) {
+        console.error(`closure: warning: ${w}`);
+      }
+      mkdirSync(dirname(bundlePath), { recursive: true });
+      writeFileSync(bundlePath, `${JSON.stringify(result.bundle, null, 2)}\n`, "utf8");
+      const payload = {
+        closed: result.closed,
+        rounds: result.rounds,
+        remainingNeeds: result.remainingNeeds,
+        bundlePath,
+        bundleHash: result.bundleHash,
+      };
+      console.log(JSON.stringify(payload, null, 2));
+      if (!result.closed) process.exitCode = 1;
+    },
+  );
+
+context
   .command("help")
   .description("Context loop subcommands")
   .action(() => {
@@ -302,6 +349,7 @@ context
 Subcommands:
   plan <file.isl>              JSON list of refs from CONTEXT need lines
   ingest <file.isl> --bundle --root   Merge file: need slices into bundle (idempotent)
+  closure <file.isl> [--bundle --root --max-rounds]   Plan → ingest loop until closed
   help                         This message
 
 Planned (not in MVP):
