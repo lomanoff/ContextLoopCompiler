@@ -6,6 +6,7 @@ import { islToVcir } from "./compile/isl-to-vcir.js";
 import { emitTypeScriptSkeleton } from "./emit/typescript.js";
 import { parseAndValidateIsl } from "./parser/index.js";
 import { parseBundle } from "./schemas/bundle.js";
+import { checkVcirGovernor } from "./governor/check.js";
 import { verifyVcir } from "./verify/verifier.js";
 
 const program = new Command();
@@ -112,6 +113,25 @@ program
     }
     const vcir = islToVcir(document);
     console.log(JSON.stringify(vcir, null, 2));
+  });
+
+const governor = program.command("governor").description("Semantic Governor checks");
+
+governor
+  .command("check <isl>")
+  .description("Report dangerous STEP effects vs CAPABILITY/DENY/SHIELD (JSON)")
+  .option("--bundle <path>", "Context Bundle JSON (optional, for full verify context)")
+  .action((islPath: string, _opts: { bundle?: string }) => {
+    const { document, errors } = loadIsl(islPath);
+    if (errors.length > 0) {
+      console.error(JSON.stringify({ ok: false, parseErrors: errors }, null, 2));
+      process.exitCode = 1;
+      return;
+    }
+    const vcir = islToVcir(document);
+    const report = checkVcirGovernor(vcir, { shields: document.shields });
+    console.log(JSON.stringify(report, null, 2));
+    if (!report.ok) process.exitCode = 1;
   });
 
 program
