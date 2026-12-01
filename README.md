@@ -10,8 +10,9 @@ This package implements the first milestones of the [Context Loop Compiler](http
 2. **ISL** — line-oriented command language (`*.isl`)
 3. **VCIR** — verified codegen IR (CFG, effects, slots)
 4. **Verifier v0** — CFG reachability, effects ⊆ capabilities, bundle ref resolution
-5. **TypeScript backend** — skeleton `.ts` files; slots throw until filled
-6. **Slot fill** — deterministic placeholders or `examples/slots/*.template`, then `tsc --noEmit` oracle
+5. **SBP seal** — content hash over bundle + ISL + VCIR + verifier version (`clc seal`)
+6. **TypeScript backend** — skeleton `.ts` files; slots throw until filled
+7. **Slot fill** — deterministic placeholders or `examples/slots/*.template`, then `tsc --noEmit` oracle
 
 ## Documentation
 
@@ -33,12 +34,19 @@ Run via `node dist/cli.js` or `npx` with `bin` linked locally:
 node dist/cli.js verify examples/hello-module.isl --bundle examples/bundle.json
 node dist/cli.js emit-ts examples/hello-module.isl --bundle examples/bundle.json -o examples/generated
 node dist/cli.js fill-ts examples/hello-module.isl --bundle examples/bundle.json -o examples/generated
+node dist/cli.js seal examples/hello-module.isl --bundle examples/bundle.json
 ```
 
-Or run the full hello example chain:
+Or run the full hello example chain (includes seal after verify):
 
 ```bash
 npm run hello-chain
+```
+
+Seal only:
+
+```bash
+npm run seal-example
 ```
 
 ## CLI (MVP)
@@ -47,6 +55,7 @@ npm run hello-chain
 |---------|-------------|
 | `clc parse <file.isl>` | Syntax check |
 | `clc verify <file.isl> [--bundle path]` | Verifier v0 |
+| `clc seal <file.isl> [--bundle path]` | Verify then emit SBP seal JSON |
 | `clc emit-ts <file.isl> [-o dir] [--bundle path]` | TypeScript skeleton |
 | `clc fill-ts <file.isl> [-o dir] [--bundle path] [--templates dir]` | Fill slots + `tsc --noEmit` |
 | `clc vcir <file.isl>` | Print VCIR JSON |
@@ -61,6 +70,7 @@ clc/
   src/parser/     # ISL tokenizer + AST
   src/compile/    # ISL → VCIR
   src/verify/     # Verifier v0
+  src/seal/       # SBP content hashes
   src/emit/       # TypeScript backend
   src/fill/       # Slot fill + tsc oracle
   examples/       # hello-module.isl, bundle.json, slots/*.template
@@ -68,6 +78,6 @@ clc/
 
 ## Dogfooding
 
-New behavior should be specified in ISL where logic matters; `examples/hello-module.isl` should keep passing **verify → emit-ts → fill-ts** (includes `tsc --noEmit` on the output dir).
+New behavior should be specified in ISL where logic matters; `examples/hello-module.isl` should keep passing **verify → seal → emit-ts → fill-ts** (includes `tsc --noEmit` on the output dir).
 
 **ISL 0.1** · **VCIR vcir/0.1** · **CLC 0.0.1**

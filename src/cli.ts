@@ -10,6 +10,7 @@ import { contextPlanRefs } from "./context/plan.js";
 import { fillTypeScriptModules } from "./fill/typescript.js";
 import { runTscOracle } from "./fill/tsc-oracle.js";
 import { verifyVcir } from "./verify/verifier.js";
+import { buildSbpSeal } from "./seal/index.js";
 
 const program = new Command();
 
@@ -25,6 +26,47 @@ function loadBundle(path: string | undefined) {
   const raw = JSON.parse(readFileSync(path, "utf8"));
   return parseBundle(raw);
 }
+
+function requiredBundleHash(requireBundle: string): string {
+  return requireBundle.startsWith("bundle@") ? requireBundle.slice("bundle@".length) : requireBundle;
+}
+
+program
+  .command("seal <isl>")
+  .description("Verify ISL → VCIR and emit Sealed Build Packet (SBP) metadata as JSON")
+  .option("--bundle <path>", "Context Bundle JSON")
+  .action((islPath: string, opts: { bundle?: string }) => {
+    const source = readFileSync(islPath, "utf8");
+    const { document, errors } = loadIsl(islPath);
+    if (errors.length > 0) {
+      for (const e of errors) console.error(e);
+      process.exitCode = 1;
+      return;
+    }
+    const bundle = loadBundle(opts.bundle);
+    const vcir = islToVcir(document);
+    const result = verifyVcir(vcir, document, bundle);
+    if (!result.ok) {
+      for (const issue of result.issues) {
+        const loc = issue.module ? `[${issue.module}] ` : "";
+        console.error(`${issue.code}: ${loc}${issue.message}`);
+      }
+      process.exitCode = 1;
+      return;
+    }
+    const seal = buildSbpSeal(islPath, source, vcir, bundle);
+    if (document.requireBundle) {
+      const required = requiredBundleHash(document.requireBundle);
+      if (seal.bundleHash !== required) {
+        console.error(
+          `seal: REQUIRE bundle mismatch (expected ${required}, got ${seal.bundleHash})`,
+        );
+        process.exitCode = 1;
+        return;
+      }
+    }
+    console.log(JSON.stringify(seal, null, 2));
+  });
 
 program
   .command("verify <isl>")

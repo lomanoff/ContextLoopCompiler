@@ -11,7 +11,8 @@
     "prepare": "npm run build",
     "test": "node --test dist/**/*.test.js",
     "verify-example": "node dist/cli.js verify examples/hello-module.isl --bundle examples/bundle.json",
-    "hello-chain": "npm run verify-example && node dist/cli.js emit-ts examples/hello-module.isl --bundle examples/bundle.json -o examples/generated && node dist/cli.js fill-ts examples/hello-module.isl --bundle examples/bundle.json -o examples/generated"
+    "seal-example": "node dist/cli.js seal examples/hello-module.isl --bundle examples/bundle.json",
+    "hello-chain": "npm run verify-example && node dist/cli.js seal examples/hello-module.isl --bundle examples/bundle.json && node dist/cli.js emit-ts examples/hello-module.isl --bundle examples/bundle.json -o examples/generated && node dist/cli.js fill-ts examples/hello-module.isl --bundle examples/bundle.json -o examples/generated"
   },
   "engines": {
     "node": ">=20"

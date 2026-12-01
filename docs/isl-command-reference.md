@@ -124,7 +124,7 @@ ALLOW_IMPORT loadData bundle:types/LoadedState
 | Команда | Аргументы | Назначение |
 |---------|-----------|------------|
 | `EMIT` | `what` | `vcir` \| `skeleton` \| `sbp` — что выдать на этапе CLI. |
-| `SEAL` | — | Требовать хеш SBP после успешного verify (метаданные в stdout/артефакт). |
+| `SEAL` | — | Флаг в ISL: спецификация ожидает SBP-seal после verify. CLI: `clc seal <file.isl> [--bundle path]` выводит JSON (`bundleHash`, `islPathHash`, `vcirHash`, `verifierVersion`, `seal`). |
 
 ---
 
@@ -176,6 +176,7 @@ EMIT sbp
 |---------------|----------|
 | `clc parse <file.isl>` | Разбор и ошибки синтаксиса |
 | `clc verify <file.isl> [--bundle path]` | Verify v0 |
+| `clc seal <file.isl> [--bundle path]` | Verify + JSON SBP seal |
 | `clc emit-ts <file.isl> [-o dir]` | Скелет TypeScript |
 | `clc vcir <file.isl>` | Вывести VCIR JSON |
 | `clc context plan <file.isl>` | Список `CONTEXT need` для loop |
