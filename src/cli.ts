@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { Command } from "commander";
 import { islToVcir } from "./compile/isl-to-vcir.js";
+import { emitRustSkeleton } from "./emit/rust.js";
 import { emitTypeScriptSkeleton } from "./emit/typescript.js";
 import { parseAndValidateIsl } from "./parser/index.js";
 import { assertBundleClosureReady, parseBundle } from "./schemas/bundle.js";
@@ -125,6 +126,37 @@ program
     console.log("verify: ok");
   });
 
+function emitIslToDir(
+  islPath: string,
+  opts: { out: string; bundle?: string; skipVerify?: boolean },
+  emit: (vcir: ReturnType<typeof islToVcir>) => { path: string; content: string }[],
+) {
+  const { document, errors } = loadIsl(islPath);
+  if (errors.length > 0) {
+    for (const e of errors) console.error(e);
+    process.exitCode = 1;
+    return;
+  }
+  const bundle = loadBundle(opts.bundle);
+  const vcir = islToVcir(document);
+  if (document.verify !== false && !opts.skipVerify) {
+    const result = verifyVcir(vcir, document, bundle);
+    if (!result.ok) {
+      printVerifyIssues(result.issues);
+      process.exitCode = 1;
+      return;
+    }
+  }
+  const files = emit(vcir);
+  const outDir = resolve(opts.out);
+  for (const f of files) {
+    const full = join(outDir, f.path);
+    mkdirSync(dirname(full), { recursive: true });
+    writeFileSync(full, f.content, "utf8");
+    console.log(`wrote ${full}`);
+  }
+}
+
 program
   .command("emit-ts <isl>")
   .description("Emit TypeScript skeleton from verified ISL → VCIR")
@@ -132,30 +164,17 @@ program
   .option("--bundle <path>", "Context Bundle JSON")
   .option("--skip-verify", "Emit even if verification fails")
   .action((islPath: string, opts: { out: string; bundle?: string; skipVerify?: boolean }) => {
-    const { document, errors } = loadIsl(islPath);
-    if (errors.length > 0) {
-      for (const e of errors) console.error(e);
-      process.exitCode = 1;
-      return;
-    }
-    const bundle = loadBundle(opts.bundle);
-    const vcir = islToVcir(document);
-    if (document.verify !== false && !opts.skipVerify) {
-      const result = verifyVcir(vcir, document, bundle);
-      if (!result.ok) {
-        printVerifyIssues(result.issues);
-        process.exitCode = 1;
-        return;
-      }
-    }
-    const files = emitTypeScriptSkeleton(vcir);
-    const outDir = resolve(opts.out);
-    for (const f of files) {
-      const full = join(outDir, f.path);
-      mkdirSync(dirname(full), { recursive: true });
-      writeFileSync(full, f.content, "utf8");
-      console.log(`wrote ${full}`);
-    }
+    emitIslToDir(islPath, opts, emitTypeScriptSkeleton);
+  });
+
+program
+  .command("emit-rust <isl>")
+  .description("Emit Rust skeleton from verified ISL → VCIR")
+  .option("-o, --out <dir>", "Output directory", "generated-rust")
+  .option("--bundle <path>", "Context Bundle JSON")
+  .option("--skip-verify", "Emit even if verification fails")
+  .action((islPath: string, opts: { out: string; bundle?: string; skipVerify?: boolean }) => {
+    emitIslToDir(islPath, opts, emitRustSkeleton);
   });
 
 program

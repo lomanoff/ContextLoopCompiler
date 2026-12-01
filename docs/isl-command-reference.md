@@ -223,6 +223,7 @@ EMIT sbp
 | `clc compose <file.isl> [--bundle path]` | Seal-check субмодулей, merge VCIR JSON, verifier v1 |
 | `clc seal <file.isl> [--bundle path]` | Verify + JSON SBP seal |
 | `clc emit-ts <file.isl> [-o dir]` | Скелет TypeScript |
+| `clc emit-rust <file.isl> [-o dir] [--bundle path]` | Скелет Rust (`Cargo.toml`, те же slots из VCIR) |
 | `clc vcir <file.isl>` | Вывести VCIR JSON |
 | `clc context plan <file.isl>` | Список `CONTEXT need` для loop |
 | `clc context ingest <file.isl> --bundle path --root dir` | Влить `file:` срезы в Context Bundle (идемпотентно, `meta.ingest`) |

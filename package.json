@@ -16,7 +16,9 @@
     "hello-chain": "npm run verify-example && node dist/cli.js seal examples/hello-module.isl --bundle examples/bundle.json && node dist/cli.js emit-ts examples/hello-module.isl --bundle examples/bundle.json -o examples/generated && node dist/cli.js fill-ts examples/hello-module.isl --bundle examples/bundle.json -o examples/generated",
     "order-chain": "node dist/cli.js verify examples/order-cancel.isl --bundle examples/bundle-order.json && node dist/cli.js seal examples/order-cancel.isl --bundle examples/bundle-order.json && node dist/cli.js emit-ts examples/order-cancel.isl --bundle examples/bundle-order.json -o examples/generated-order && node dist/cli.js fill-ts examples/order-cancel.isl --bundle examples/bundle-order.json -o examples/generated-order",
     "ingest-example": "node dist/cli.js context ingest examples/context-ingest.isl --bundle examples/ingested-bundle.json --root examples",
-    "closure-example": "node dist/cli.js context closure examples/context-closure.isl --bundle examples/closure-bundle.json --root examples"
+    "closure-example": "node dist/cli.js context closure examples/context-closure.isl --bundle examples/closure-bundle.json --root examples",
+    "emit-rust-example": "node dist/cli.js emit-rust examples/hello-module.isl --bundle examples/bundle.json -o examples/generated-rust",
+    "rust-check-example": "npm run emit-rust-example && cargo check --manifest-path examples/generated-rust/Cargo.toml"
   },
   "engines": {
     "node": ">=20"

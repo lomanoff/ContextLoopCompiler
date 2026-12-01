@@ -1,6 +1,6 @@
 # Context Loop Compiler (CLC) — MVP
 
-TypeScript CLI for **AI-VCI**: parse **ISL** intent specs, lower to **VCIR**, run **verifier v0/v1** (modular compose), and emit deterministic **TypeScript skeletons** with typed slots.
+TypeScript CLI for **AI-VCI**: parse **ISL** intent specs, lower to **VCIR**, run **verifier v0/v1** (modular compose), and emit deterministic **TypeScript** and **Rust** skeletons with typed slots (same sealed VCIR).
 
 ## Concept
 
@@ -15,6 +15,7 @@ This package implements the first milestones of the [Context Loop Compiler](http
 7. **SBP seal** — content hash over bundle + ISL + VCIR + verifier version (`clc seal`)
 8. **TypeScript backend** — skeleton `.ts` files; slots throw until filled
 9. **Slot fill** — deterministic placeholders or `examples/slots/*.template`, then `tsc --noEmit` oracle
+10. **Rust backend** — skeleton crate (`Cargo.toml`, module tree); slots `unimplemented!` until filled (`clc emit-rust`)
 
 ## Documentation
 
@@ -75,6 +76,13 @@ npm run closure-example
 node dist/cli.js verify examples/context-closure.isl --bundle examples/closure-bundle.json
 ```
 
+Rust skeleton from the same VCIR (requires `rustc`/`cargo` only for `rust-check-example`):
+
+```bash
+npm run emit-rust-example
+npm run rust-check-example
+```
+
 ## CLI (MVP)
 
 | Command | Description |
@@ -85,6 +93,7 @@ node dist/cli.js verify examples/context-closure.isl --bundle examples/closure-b
 | `clc seal <file.isl> [--bundle path]` | Verify then emit SBP seal JSON |
 | `clc governor check <file.isl> [--bundle path]` | JSON report for dangerous STEP effects |
 | `clc emit-ts <file.isl> [-o dir] [--bundle path]` | TypeScript skeleton |
+| `clc emit-rust <file.isl> [-o dir] [--bundle path]` | Rust skeleton + minimal `Cargo.toml` |
 | `clc fill-ts <file.isl> [-o dir] [--bundle path] [--templates dir] [--llm dry-run\|openai]` | Fill slots + `tsc --noEmit` |
 | `clc vcir <file.isl>` | Print VCIR JSON |
 | `clc context plan <file.isl>` | JSON list of `CONTEXT need` refs |
@@ -120,7 +129,7 @@ clc/
   src/verify/     # Verifier v0.3/v1 (+ predicate mini-lang, governor hook)
   src/compose/    # Sealed submodule merge + boundary checks
   src/seal/       # SBP content hashes
-  src/emit/       # TypeScript backend
+  src/emit/       # TypeScript + Rust backends
   src/fill/       # Slot fill, llm-provider hook, tsc oracle
   src/context/    # plan + ingest
   examples/       # hello-module, order-cancel, mod-a/mod-b/compose.isl, bundle JSON, slots/*.template

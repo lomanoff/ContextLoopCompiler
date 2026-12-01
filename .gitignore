@@ -4,3 +4,4 @@ examples/generated/
 examples/generated-order/
 examples/ingested-bundle.json
 examples/closure-bundle.json
+examples/generated-rust/
