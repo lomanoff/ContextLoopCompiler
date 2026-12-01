@@ -26,6 +26,8 @@ ALLOW_IMPORT greetImpl bundle:types/GreetingMessage
 EXPORT greetImpl run_hello
 END
 
+CONTEXT need bundle:types/GreetingMessage bundle:policies/safe-io
+
 FALLBACK on_fail halt
 VERIFY on
 EMIT skeleton

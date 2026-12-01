@@ -41,7 +41,8 @@ node dist/cli.js emit-ts examples/hello-module.isl --bundle examples/bundle.json
 | `clc verify <file.isl> [--bundle path]` | Verifier v0 |
 | `clc emit-ts <file.isl> [-o dir] [--bundle path]` | TypeScript skeleton |
 | `clc vcir <file.isl>` | Print VCIR JSON |
-| `clc context help` | Context loop stub |
+| `clc context plan <file.isl>` | JSON list of `CONTEXT need` refs |
+| `clc context help` | Context loop subcommands |
 
 ## Layout
 
