@@ -1,3 +1,5 @@
+import { governStep } from "../governor/govern.js";
+import { isDangerousEffect } from "../governor/policy.js";
 import type { ContextBundle } from "../schemas/bundle.js";
 import type { IslDocument } from "../schemas/isl.js";
 import type { Vcir } from "../schemas/vcir.js";
@@ -168,7 +170,19 @@ export function verifyVcir(
     issues.push(...checkCfgReachability(mod.name, mod.cfg.nodes, mod.cfg.edges));
 
     for (const step of mod.steps) {
-      if (!effectAllowed(step.effect, caps, deny)) {
+      const gov = governStep(step.effect, caps, {
+        deny,
+        shields: isl.shields,
+        module: mod.name,
+        stepId: step.id,
+      });
+      if (!gov.allowed) {
+        issues.push({
+          code: gov.code,
+          module: mod.name,
+          message: gov.reason,
+        });
+      } else if (!isDangerousEffect(step.effect) && !effectAllowed(step.effect, caps, deny)) {
         issues.push({
           code: "effect.capability",
           module: mod.name,

@@ -41,7 +41,7 @@ TARGET typescript default
 |---------|-----------|------------|
 | `CAPABILITY` | `effect` … | Разрешённые классы эффектов: `pure`, `io:read`, `io:write`, `net`, `db`, `fs`, `exec`, или кастом `domain:action`. |
 | `DENY` | `effect` … | Явный запрет (проверка: эффект шага ∉ deny, ⊆ capability). |
-| `SHIELD` | `policy_id` | Именованный набор политик (ссылка на bundle `policies/<id>`). |
+| `SHIELD` | `policy_id` | Именованный набор политик; `allow-<effect>` может ослабить `DENY` для governor. |
 
 **Пример:**
 
@@ -206,5 +206,17 @@ EMIT sbp
 ## Версионирование языка
 
 Текущая версия справочника: **ISL 0.1** (2026-12-01). Несовместимые изменения поднимают `MANIFEST` / версию в `clc` package.
+
+## Semantic Governor
+
+Опасные эффекты (`net`, `exec`, `db`, `io:write`, см. `src/governor/policy.ts`) проверяются **до** исполнения: нет в `CAPABILITY` → `governor.capability`; есть в `DENY` без `SHIELD allow-<effect>` → `governor.deny`.
+
+```bash
+clc governor check <file.isl> [--bundle path]
+```
+
+Примеры: `examples/governor-demo.isl`, `examples/governor-blocked.isl`.
+
+---
 
 См. также: [context-loop-compiler.md](context-loop-compiler.md), [vic-pattern.md](vic-pattern.md).

@@ -10,10 +10,11 @@ This package implements the first milestones of the [Context Loop Compiler](http
 2. **ISL** — line-oriented command language (`*.isl`)
 3. **VCIR** — verified codegen IR (CFG, effects, slots)
 4. **Verifier v0/v1** — CFG reachability, effects ⊆ capabilities, bundle ref resolution; **v1** on composed VCIR (`IMPORT_MODULE`, `module:` refs)
-5. **Modular compose** — seal submodules, merge VCIR at interface boundaries (`clc compose`)
-6. **SBP seal** — content hash over bundle + ISL + VCIR + verifier version (`clc seal`)
-7. **TypeScript backend** — skeleton `.ts` files; slots throw until filled
-8. **Slot fill** — deterministic placeholders or `examples/slots/*.template`, then `tsc --noEmit` oracle
+5. **Semantic Governor** — dangerous effects (`net`, `exec`, `db`, `io:write`) gated via `CAPABILITY` / `DENY` / `SHIELD`
+6. **Modular compose** — seal submodules, merge VCIR at interface boundaries (`clc compose`)
+7. **SBP seal** — content hash over bundle + ISL + VCIR + verifier version (`clc seal`)
+8. **TypeScript backend** — skeleton `.ts` files; slots throw until filled
+9. **Slot fill** — deterministic placeholders or `examples/slots/*.template`, then `tsc --noEmit` oracle
 
 ## Documentation
 
@@ -64,9 +65,10 @@ npm run ingest-example
 | Command | Description |
 |---------|-------------|
 | `clc parse <file.isl>` | Syntax check |
-| `clc verify <file.isl> [--bundle path]` | Verifier v0; compose files run verifier v1 |
+| `clc verify <file.isl> [--bundle path]` | Verifier v0/v1 + semantic governor |
 | `clc compose <file.isl> [--bundle path]` | Merge `IMPORT_MODULE` sealed VCIR + boundary checks |
 | `clc seal <file.isl> [--bundle path]` | Verify then emit SBP seal JSON |
+| `clc governor check <file.isl> [--bundle path]` | JSON report for dangerous STEP effects |
 | `clc emit-ts <file.isl> [-o dir] [--bundle path]` | TypeScript skeleton |
 | `clc fill-ts <file.isl> [-o dir] [--bundle path] [--templates dir] [--llm dry-run\|openai]` | Fill slots + `tsc --noEmit` |
 | `clc vcir <file.isl>` | Print VCIR JSON |
@@ -98,7 +100,8 @@ clc/
   src/schemas/    # Zod: Context Bundle, ISL document, VCIR
   src/parser/     # ISL tokenizer + AST
   src/compile/    # ISL → VCIR
-  src/verify/     # Verifier v0/v1
+  src/governor/   # Semantic Governor (policy + governStep)
+  src/verify/     # Verifier v0/v1 (+ governor hook)
   src/compose/    # Sealed submodule merge + boundary checks
   src/seal/       # SBP content hashes
   src/emit/       # TypeScript backend
