@@ -1,0 +1,20 @@
+{
+  "version": "bundle/0.1",
+  "hash": "sha256:fixture-hello",
+  "symbols": {
+    "types/GreetingMessage": {
+      "kind": "type",
+      "path": "types/greeting.ts",
+      "signature": "interface GreetingMessage { text: string; }"
+    },
+    "GreetingMessage": {
+      "kind": "type",
+      "path": "types/greeting.ts",
+      "signature": "interface GreetingMessage { text: string; }"
+    }
+  },
+  "types": {
+    "types/GreetingMessage": "interface GreetingMessage { text: string; }"
+  },
+  "policies": {}
+}

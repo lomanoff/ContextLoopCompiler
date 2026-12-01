@@ -1,0 +1,26 @@
+{
+  "name": "@ai-vci/clc",
+  "version": "0.0.1",
+  "description": "Context Loop Compiler MVP — ISL → VCIR → verified TypeScript skeletons",
+  "type": "module",
+  "bin": {
+    "clc": "./dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "prepare": "npm run build",
+    "test": "node --test dist/**/*.test.js",
+    "verify-example": "node dist/cli.js verify examples/hello-module.isl --bundle examples/bundle.json"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "commander": "^12.1.0",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.1",
+    "typescript": "^5.7.2"
+  }
+}
