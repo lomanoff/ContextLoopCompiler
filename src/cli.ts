@@ -7,6 +7,8 @@ import { emitTypeScriptSkeleton } from "./emit/typescript.js";
 import { parseAndValidateIsl } from "./parser/index.js";
 import { parseBundle } from "./schemas/bundle.js";
 import { contextPlanRefs } from "./context/plan.js";
+import { fillTypeScriptModules } from "./fill/typescript.js";
+import { runTscOracle } from "./fill/tsc-oracle.js";
 import { verifyVcir } from "./verify/verifier.js";
 
 const program = new Command();
@@ -84,6 +86,76 @@ program
       console.log(`wrote ${full}`);
     }
   });
+
+program
+  .command("fill-ts <isl>")
+  .description("Fill SLOT stubs in emitted TypeScript, then typecheck with tsc --noEmit")
+  .option("-o, --out <dir>", "Emitted TypeScript directory", "generated")
+  .option("--bundle <path>", "Context Bundle JSON (for verify)")
+  .option("--templates <dir>", "Slot fill templates (*.template)", "examples/slots")
+  .option("--skip-verify", "Fill even if verification fails")
+  .option("--skip-tsc", "Fill only; do not run tsc oracle")
+  .action(
+    (
+      islPath: string,
+      opts: {
+        out: string;
+        bundle?: string;
+        templates: string;
+        skipVerify?: boolean;
+        skipTsc?: boolean;
+      },
+    ) => {
+      const { document, errors } = loadIsl(islPath);
+      if (errors.length > 0) {
+        for (const e of errors) console.error(e);
+        process.exitCode = 1;
+        return;
+      }
+      const bundle = loadBundle(opts.bundle);
+      const vcir = islToVcir(document);
+      if (document.verify !== false && !opts.skipVerify) {
+        const result = verifyVcir(vcir, document, bundle);
+        if (!result.ok) {
+          for (const issue of result.issues) {
+            const loc = issue.module ? `[${issue.module}] ` : "";
+            console.error(`${issue.code}: ${loc}${issue.message}`);
+          }
+          process.exitCode = 1;
+          return;
+        }
+      }
+      const outDir = resolve(opts.out);
+      const templateDir = resolve(opts.templates);
+      let fillResult: { paths: string[]; filled: string[] };
+      try {
+        fillResult = fillTypeScriptModules(vcir, outDir, { templateDir });
+      } catch (err) {
+        console.error(err instanceof Error ? err.message : String(err));
+        process.exitCode = 1;
+        return;
+      }
+      for (const p of fillResult.paths) {
+        console.log(`filled ${p}`);
+      }
+      for (const id of fillResult.filled) {
+        console.log(`  slot ${id}`);
+      }
+      if (opts.skipTsc) {
+        console.log("fill-ts: ok (tsc skipped)");
+        return;
+      }
+      const tsc = runTscOracle(outDir);
+      if (tsc.stdout) process.stdout.write(tsc.stdout);
+      if (tsc.stderr) process.stderr.write(tsc.stderr);
+      if (!tsc.ok) {
+        console.error("fill-ts: tsc failed");
+        process.exitCode = 1;
+        return;
+      }
+      console.log("fill-ts: tsc ok");
+    },
+  );
 
 const context = program.command("context").description("Context Loop");
 

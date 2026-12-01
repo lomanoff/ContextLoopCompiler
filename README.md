@@ -11,6 +11,7 @@ This package implements the first milestones of the [Context Loop Compiler](http
 3. **VCIR** — verified codegen IR (CFG, effects, slots)
 4. **Verifier v0** — CFG reachability, effects ⊆ capabilities, bundle ref resolution
 5. **TypeScript backend** — skeleton `.ts` files; slots throw until filled
+6. **Slot fill** — deterministic placeholders or `examples/slots/*.template`, then `tsc --noEmit` oracle
 
 ## Documentation
 
@@ -31,6 +32,13 @@ Run via `node dist/cli.js` or `npx` with `bin` linked locally:
 ```bash
 node dist/cli.js verify examples/hello-module.isl --bundle examples/bundle.json
 node dist/cli.js emit-ts examples/hello-module.isl --bundle examples/bundle.json -o examples/generated
+node dist/cli.js fill-ts examples/hello-module.isl --bundle examples/bundle.json -o examples/generated
+```
+
+Or run the full hello example chain:
+
+```bash
+npm run hello-chain
 ```
 
 ## CLI (MVP)
@@ -40,6 +48,7 @@ node dist/cli.js emit-ts examples/hello-module.isl --bundle examples/bundle.json
 | `clc parse <file.isl>` | Syntax check |
 | `clc verify <file.isl> [--bundle path]` | Verifier v0 |
 | `clc emit-ts <file.isl> [-o dir] [--bundle path]` | TypeScript skeleton |
+| `clc fill-ts <file.isl> [-o dir] [--bundle path] [--templates dir]` | Fill slots + `tsc --noEmit` |
 | `clc vcir <file.isl>` | Print VCIR JSON |
 | `clc context plan <file.isl>` | JSON list of `CONTEXT need` refs |
 | `clc context help` | Context loop subcommands |
@@ -53,11 +62,12 @@ clc/
   src/compile/    # ISL → VCIR
   src/verify/     # Verifier v0
   src/emit/       # TypeScript backend
-  examples/       # hello-module.isl + bundle.json
+  src/fill/       # Slot fill + tsc oracle
+  examples/       # hello-module.isl, bundle.json, slots/*.template
 ```
 
 ## Dogfooding
 
-New behavior should be specified in ISL where logic matters; examples under `examples/` should keep passing `clc verify`.
+New behavior should be specified in ISL where logic matters; `examples/hello-module.isl` should keep passing **verify → emit-ts → fill-ts** (includes `tsc --noEmit` on the output dir).
 
 **ISL 0.1** · **VCIR vcir/0.1** · **CLC 0.0.1**

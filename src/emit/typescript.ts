@@ -1,12 +1,5 @@
 import type { Vcir } from "../schemas/vcir.js";
-
-function slotToFunctionName(slotId: string): string {
-  return slotId.replace(/[^a-zA-Z0-9_]/g, "_");
-}
-
-function sanitizeModuleName(name: string): string {
-  return name.replace(/[^a-zA-Z0-9_]/g, "_");
-}
+import { sanitizeModuleName, slotToFunctionName } from "./slot-names.js";
 
 export interface EmitTsOptions {
   /** Banner comment in each file */
