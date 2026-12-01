@@ -12,7 +12,11 @@ This package implements the first milestones of the [Context Loop Compiler](http
 4. **Verifier v0** — CFG reachability, effects ⊆ capabilities, bundle ref resolution
 5. **TypeScript backend** — skeleton `.ts` files; slots throw until filled
 
-Project docs (ISL command reference, pipeline stages, glossary) live in the AI-VCI **Context** store under `docs/` — see `context-loop-compiler.md`, `isl-command-reference.md`, and `project-context.md`.
+## Documentation
+
+- [docs/isl-command-reference.md](docs/isl-command-reference.md) — ISL command reference (ISL 0.1)
+- [docs/context-loop-compiler.md](docs/context-loop-compiler.md) — CLC pipeline and SBP contract
+- [docs/vic-pattern.md](docs/vic-pattern.md) — Verified Intent Compilation (VIC) architecture
 
 ## Install
 
