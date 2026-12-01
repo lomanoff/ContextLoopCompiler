@@ -4,11 +4,13 @@ import type { ContextBundle } from "../schemas/bundle.js";
 import type { IslDocument } from "../schemas/isl.js";
 import type { Vcir } from "../schemas/vcir.js";
 import type { SealedModuleImport } from "../compose/types.js";
+import { checkGoalAndInvariantPredicates, parsePredicate, evalPredicate } from "./predicate.js";
 
 export interface VerifyIssue {
   code: string;
   message: string;
   module?: string;
+  hint?: string;
 }
 
 export interface VerifyResult {
@@ -267,7 +269,30 @@ export function verifyVcir(
     }
   }
 
+  if (isl.verify !== false) {
+    issues.push(
+      ...checkGoalAndInvariantPredicates(vcir, vcir.goals, vcir.invariants, bundle),
+    );
+  }
+
   for (const pred of isl.assertCtx) {
+    const parsed = parsePredicate(pred);
+    if (parsed.ast) {
+      const result = evalPredicate(parsed.ast, {
+        vcir,
+        bundle,
+        site: "goal",
+        abstractState: "Done",
+      });
+      if (!result.ok) {
+        issues.push({
+          code: "assert_ctx",
+          message: `ASSERT_CTX ${pred} failed`,
+          hint: result.hint,
+        });
+      }
+      continue;
+    }
     if (bundle && pred.includes("has(")) {
       const m = pred.match(/has\(([^)]+)\)/);
       if (m && !resolveRefInBundle(m[1], bundle)) {
@@ -276,6 +301,11 @@ export function verifyVcir(
           message: `ASSERT_CTX ${pred} failed: symbol missing in bundle`,
         });
       }
+    } else if (parsed.error) {
+      issues.push({
+        code: "assert_ctx",
+        message: `ASSERT_CTX ${pred}: ${parsed.error}`,
+      });
     }
   }
 

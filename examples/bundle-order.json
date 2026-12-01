@@ -1,0 +1,25 @@
+{
+  "version": "bundle/0.1",
+  "hash": "sha256:fixture-order",
+  "symbols": {
+    "types/OrderRef": {
+      "kind": "type",
+      "path": "types/order.ts",
+      "signature": "interface OrderRef { id: string; status: string; }"
+    },
+    "OrderRef": {
+      "kind": "type",
+      "path": "types/order.ts",
+      "signature": "interface OrderRef { id: string; status: string; }"
+    },
+    "policies/safe-io": {
+      "kind": "policy",
+      "path": "policies/safe-io.md",
+      "signature": "io:write allowed for cancel only"
+    }
+  },
+  "types": {
+    "types/OrderRef": "interface OrderRef { id: string; status: string; }"
+  },
+  "policies": {}
+}

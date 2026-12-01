@@ -3,8 +3,8 @@ MANIFEST compose-demo 0.1.0
 TARGET typescript default
 CAPABILITY pure io:write
 
-IMPORT_MODULE mod-a.isl seal@sha256:c3600cb391d4e5d43b02ea85392ade2520e16ee9d69092fcf22f3849a49e2208 as moda interface Greeter
-IMPORT_MODULE mod-b.isl seal@sha256:f46b069d04ffb6f37af310ee7b74f4bebc34c53dca24f56484815cb91b2f441f as modb interface Logger
+IMPORT_MODULE mod-a.isl seal@sha256:eb600a2026faacce5c09758b4cc90a0161467681355be2d2ae8be3440c664dd2 as moda interface Greeter
+IMPORT_MODULE mod-b.isl seal@sha256:a138a91a49dd2ed791e560de622547553e68e409f01341ccdc9d8a28275c64ad as modb interface Logger
 
 INTERFACE_BIND moda Greeter effects pure exports greet
 INTERFACE_BIND modb Logger effects io:write exports writeln

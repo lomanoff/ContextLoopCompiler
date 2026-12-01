@@ -24,7 +24,7 @@ describe("composeIslToVcir", () => {
   it("rejects IMPORT_MODULE when seal mismatch", () => {
     const composePath = join(examples, "compose.isl");
     const src = readFileSync(composePath, "utf8").replace(
-      /seal@sha256:c3600cb391d4e5d43b02ea85392ade2520e16ee9d69092fcf22f3849a49e2208/,
+      /seal@sha256:eb600a2026faacce5c09758b4cc90a0161467681355be2d2ae8be3440c664dd2/,
       "seal@sha256:0000000000000000000000000000000000000000000000000000000000000000",
     );
     const tmpDir = mkdtempSync(join(tmpdir(), "clc-compose-"));

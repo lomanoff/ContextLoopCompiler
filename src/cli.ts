@@ -12,7 +12,7 @@ import { fillTypeScriptModules } from "./fill/typescript.js";
 import { parseLlmProviderId, defaultLlmProviderFromEnv } from "./fill/llm-provider.js";
 import { runTscOracle } from "./fill/tsc-oracle.js";
 import { checkVcirGovernor } from "./governor/check.js";
-import { verifyVcir } from "./verify/verifier.js";
+import { verifyVcir, type VerifyIssue } from "./verify/verifier.js";
 import { buildSbpSeal } from "./seal/index.js";
 import { composeIslToVcir } from "./compose/index.js";
 
@@ -35,6 +35,14 @@ function requiredBundleHash(requireBundle: string): string {
   return requireBundle.startsWith("bundle@") ? requireBundle.slice("bundle@".length) : requireBundle;
 }
 
+function printVerifyIssues(issues: VerifyIssue[]): void {
+  for (const issue of issues) {
+    const loc = issue.module ? `[${issue.module}] ` : "";
+    console.error(`${issue.code}: ${loc}${issue.message}`);
+    if (issue.hint) console.error(`  hint: ${issue.hint}`);
+  }
+}
+
 program
   .command("compose <isl>")
   .description("Verify sealed submodules (IMPORT_MODULE), merge VCIR, run verifier v1")
@@ -43,10 +51,7 @@ program
     const bundle = loadBundle(opts.bundle);
     const result = composeIslToVcir(islPath, bundle);
     if (!result.ok || !result.vcir) {
-      for (const issue of result.issues) {
-        const loc = issue.module ? `[${issue.module}] ` : "";
-        console.error(`${issue.code}: ${loc}${issue.message}`);
-      }
+      printVerifyIssues(result.issues);
       process.exitCode = 1;
       return;
     }
@@ -69,10 +74,7 @@ program
     const vcir = islToVcir(document);
     const result = verifyVcir(vcir, document, bundle);
     if (!result.ok) {
-      for (const issue of result.issues) {
-        const loc = issue.module ? `[${issue.module}] ` : "";
-        console.error(`${issue.code}: ${loc}${issue.message}`);
-      }
+      printVerifyIssues(result.issues);
       process.exitCode = 1;
       return;
     }
@@ -105,10 +107,7 @@ program
     if (document.moduleImports.length > 0) {
       const composed = composeIslToVcir(islPath, bundle);
       if (!composed.ok) {
-        for (const issue of composed.issues) {
-          const loc = issue.module ? `[${issue.module}] ` : "";
-          console.error(`${issue.code}: ${loc}${issue.message}`);
-        }
+        printVerifyIssues(composed.issues);
         process.exitCode = 1;
         return;
       }
@@ -118,10 +117,7 @@ program
     const vcir = islToVcir(document);
     const result = verifyVcir(vcir, document, bundle);
     if (!result.ok) {
-      for (const issue of result.issues) {
-        const loc = issue.module ? `[${issue.module}] ` : "";
-        console.error(`${issue.code}: ${loc}${issue.message}`);
-      }
+      printVerifyIssues(result.issues);
       process.exitCode = 1;
       return;
     }
@@ -146,10 +142,7 @@ program
     if (document.verify !== false && !opts.skipVerify) {
       const result = verifyVcir(vcir, document, bundle);
       if (!result.ok) {
-        for (const issue of result.issues) {
-          const loc = issue.module ? `[${issue.module}] ` : "";
-          console.error(`${issue.code}: ${loc}${issue.message}`);
-        }
+        printVerifyIssues(result.issues);
         process.exitCode = 1;
         return;
       }
@@ -199,10 +192,7 @@ program
       if (document.verify !== false && !opts.skipVerify) {
         const result = verifyVcir(vcir, document, bundle);
         if (!result.ok) {
-          for (const issue of result.issues) {
-            const loc = issue.module ? `[${issue.module}] ` : "";
-            console.error(`${issue.code}: ${loc}${issue.message}`);
-          }
+          printVerifyIssues(result.issues);
           process.exitCode = 1;
           return;
         }

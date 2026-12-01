@@ -9,7 +9,7 @@ This package implements the first milestones of the [Context Loop Compiler](http
 1. **Context Bundle** — frozen symbols/types (JSON schema via Zod)
 2. **ISL** — line-oriented command language (`*.isl`)
 3. **VCIR** — verified codegen IR (CFG, effects, slots)
-4. **Verifier v0/v1** — CFG reachability, effects ⊆ capabilities, bundle ref resolution; **v1** on composed VCIR (`IMPORT_MODULE`, `module:` refs)
+4. **Verifier v0.3/v1** — CFG reachability, effects ⊆ capabilities, bundle ref resolution, **GOAL** / **INVARIANT** predicate checks (executable mini-lang); **v1** on composed VCIR (`IMPORT_MODULE`, `module:` refs)
 5. **Semantic Governor** — dangerous effects (`net`, `exec`, `db`, `io:write`) gated via `CAPABILITY` / `DENY` / `SHIELD`
 6. **Modular compose** — seal submodules, merge VCIR at interface boundaries (`clc compose`)
 7. **SBP seal** — content hash over bundle + ISL + VCIR + verifier version (`clc seal`)
@@ -39,6 +39,13 @@ node dist/cli.js fill-ts examples/hello-module.isl --bundle examples/bundle.json
 node dist/cli.js seal examples/hello-module.isl --bundle examples/bundle.json
 node dist/cli.js verify examples/compose.isl
 node dist/cli.js compose examples/compose.isl
+node dist/cli.js verify examples/order-cancel.isl --bundle examples/bundle-order.json
+```
+
+Order cancel/refund e2e (verify → seal → emit-ts → fill-ts + tsc):
+
+```bash
+npm run order-chain
 ```
 
 Or run the full hello example chain (includes seal after verify):
@@ -65,7 +72,7 @@ npm run ingest-example
 | Command | Description |
 |---------|-------------|
 | `clc parse <file.isl>` | Syntax check |
-| `clc verify <file.isl> [--bundle path]` | Verifier v0/v1 + semantic governor |
+| `clc verify <file.isl> [--bundle path]` | Verifier v0.3/v1 (CFG, refs, GOAL/INVARIANT predicates) + semantic governor |
 | `clc compose <file.isl> [--bundle path]` | Merge `IMPORT_MODULE` sealed VCIR + boundary checks |
 | `clc seal <file.isl> [--bundle path]` | Verify then emit SBP seal JSON |
 | `clc governor check <file.isl> [--bundle path]` | JSON report for dangerous STEP effects |
@@ -101,13 +108,13 @@ clc/
   src/parser/     # ISL tokenizer + AST
   src/compile/    # ISL → VCIR
   src/governor/   # Semantic Governor (policy + governStep)
-  src/verify/     # Verifier v0/v1 (+ governor hook)
+  src/verify/     # Verifier v0.3/v1 (+ predicate mini-lang, governor hook)
   src/compose/    # Sealed submodule merge + boundary checks
   src/seal/       # SBP content hashes
   src/emit/       # TypeScript backend
   src/fill/       # Slot fill, llm-provider hook, tsc oracle
   src/context/    # plan + ingest
-  examples/       # hello-module, mod-a/mod-b/compose.isl, bundle.json, slots/*.template
+  examples/       # hello-module, order-cancel, mod-a/mod-b/compose.isl, bundle JSON, slots/*.template
 ```
 
 ## Dogfooding

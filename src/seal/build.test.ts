@@ -29,7 +29,7 @@ describe("buildSbpSeal", () => {
     assert.equal(a.seal, b.seal);
     assert.equal(a.bundleHash, "sha256:fixture-hello");
     assert.match(a.islPathHash, /^sha256:[a-f0-9]{64}$/);
-    assert.equal(a.verifierVersion, "verifier/0.2");
+    assert.equal(a.verifierVersion, "verifier/0.3");
   });
 
   it("combines seal from ordered parts", () => {

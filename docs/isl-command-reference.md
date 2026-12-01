@@ -148,14 +148,40 @@ ALLOW_IMPORT loadData bundle:types/LoadedState
 
 ## Предикаты (мини-язык)
 
-Используются в `GOAL`, `INVARIANT`, `PRE`, `POST`, `EDGE when`:
+Используются в `GOAL`, `INVARIANT`, `PRE`, `POST`, `EDGE when`, `ASSERT_CTX`.
 
-- Идентификаторы состояния: `state`, поля `state.field`
-- Литералы: строки, числа, `true` / `false`
-- Операторы: `==`, `!=`, `&&`, `||`, `!`, `in`
-- Вызовы: `has(symbol)`, `effect(step) == "pure"`
+**Verifier v0.3** исполняет подмножество (не SMT): разбор предиката, проверка при `clc verify` / `verifyVcir`. При сбое коды `pred.parse`, `pred.goal`, `pred.invariant`; в CLI опционально строка `hint:` с подсказкой counterexample.
 
-Полный SMT не обязателен в v0; verifier может проверять подмножество синтаксиса.
+### Конструкции v0.3
+
+| Форма | Смысл |
+|-------|--------|
+| `reachable` | В каждом модуле CFG есть путь `start` → `end`. |
+| `step:<id>` | Шаг объявлен и его узел достижим из `start`. |
+| `effect:<name>` | Существует достижимый шаг с эффектом `<name>` (например `effect:io:write`). |
+| `!effect:<name>` | Инвариант: ни один достижимый шаг не имеет этот эффект. |
+| `effect:<name> == false` | Нет достижимого шага с таким эффектом. |
+| `effect(stepId) == "pure"` | Эффект шага сравнивается со строковым литералом. |
+| `has(symbol)` | Символ есть в Context Bundle (`types/...`, короткое имя). |
+| `state == Done` | GOAL: абстрактное состояние `Done`, когда все модули достигают `end`. |
+| Литералы | `true`, `false`, числа, строки в `"..."`. |
+| Операторы | `==`, `!=`, `&&`, `||`, `!`, скобки. |
+
+### INVARIANT (секция намерения)
+
+`INVARIANT id "predicate"` должно оставаться истинным при статическом анализе достижимых шагов VCIR. Типичные шаблоны:
+
+```isl
+INVARIANT no_net "!effect:net"
+INVARIANT types_bound "has(types/OrderRef)"
+GOAL completed "state == Done"
+```
+
+`VERIFY off` отключает проверку предикатов вместе с остальными проверками verify.
+
+Пример e2e: `examples/order-cancel.isl` + `npm run order-chain`.
+
+Полный SMT для всех выражений не требуется; неподдержанный синтаксис даёт `pred.parse`.
 
 ---
 
@@ -193,7 +219,7 @@ EMIT sbp
 | Команда shell | Действие |
 |---------------|----------|
 | `clc parse <file.isl>` | Разбор и ошибки синтаксиса |
-| `clc verify <file.isl> [--bundle path]` | Verify v0; для файлов с `IMPORT_MODULE` — verifier v1 (compose) |
+| `clc verify <file.isl> [--bundle path]` | Verifier v0.3 (GOAL/INVARIANT) + v1 при `IMPORT_MODULE` |
 | `clc compose <file.isl> [--bundle path]` | Seal-check субмодулей, merge VCIR JSON, verifier v1 |
 | `clc seal <file.isl> [--bundle path]` | Verify + JSON SBP seal |
 | `clc emit-ts <file.isl> [-o dir]` | Скелет TypeScript |
