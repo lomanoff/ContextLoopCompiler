@@ -3,6 +3,12 @@ import { join } from "node:path";
 import type { Vcir, VcirSlotSchema } from "../schemas/vcir.js";
 import { sanitizeModuleName, slotToFunctionName } from "../emit/slot-names.js";
 import { placeholderCallArgs, placeholderSlotBody } from "./placeholder.js";
+import {
+  createLlmSlotFiller,
+  defaultLlmProviderFromEnv,
+  type LlmProviderId,
+  type LlmSlotFiller,
+} from "./llm-provider.js";
 import type { z } from "zod";
 
 type VcirSlot = z.infer<typeof VcirSlotSchema>;
@@ -10,6 +16,25 @@ type VcirSlot = z.infer<typeof VcirSlotSchema>;
 export interface FillTsOptions {
   /** Directory with `<slotId>.template` files (default `examples/slots`). */
   templateDir?: string;
+  /** LLM slot-fill provider (`dry-run` default). Overrides `CLC_LLM_PROVIDER` when set. */
+  llmProvider?: LlmProviderId;
+}
+
+function slotUsesLlmFiller(slot: VcirSlot): boolean {
+  const strategy = slot.fillStrategy ?? "llm";
+  return strategy === "llm";
+}
+
+function resolveSlotBodyForSlot(
+  slot: VcirSlot,
+  templateDir: string,
+  llmFiller: LlmSlotFiller | undefined,
+): { body: string; source: "template" | "placeholder" | "llm" } {
+  if (slotUsesLlmFiller(slot)) {
+    const filler = llmFiller ?? createLlmSlotFiller(defaultLlmProviderFromEnv());
+    return filler.fillSlot(slot, { templateDir });
+  }
+  return resolveSlotBody(slot, templateDir);
 }
 
 const SLOT_STUB_RE =
@@ -33,13 +58,17 @@ export function fillSlotStubsInSource(
   source: string,
   slots: VcirSlot[],
   templateDir: string,
+  fillOptions: Pick<FillTsOptions, "llmProvider"> = {},
 ): { content: string; filled: string[] } {
+  const llmFiller = fillOptions.llmProvider
+    ? createLlmSlotFiller(fillOptions.llmProvider)
+    : undefined;
   const byId = new Map(slots.map((s) => [s.id, s]));
   const filled: string[] = [];
   let content = source.replace(SLOT_STUB_RE, (full, id, fn, typeSig, id2, typeSig2) => {
     const slot = byId.get(id) ?? byId.get(id2);
     if (!slot) return full;
-    const { body, source: src } = resolveSlotBody(slot, templateDir);
+    const { body, source: src } = resolveSlotBodyForSlot(slot, templateDir, llmFiller);
     filled.push(`${id} (${src})`);
     const tsBody =
       body.startsWith("(") || body.startsWith("async ")
@@ -96,7 +125,9 @@ export function fillTypeScriptModules(
       throw new Error(`missing emitted file ${full} (run emit-ts first)`);
     }
     const source = readFileSync(full, "utf8");
-    const result = fillSlotStubsInSource(source, mod.slots, templateDir);
+    const result = fillSlotStubsInSource(source, mod.slots, templateDir, {
+      llmProvider: options.llmProvider,
+    });
     if (result.filled.length === 0 && mod.slots.length > 0) {
       throw new Error(`no slot stubs filled in ${full}`);
     }

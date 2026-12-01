@@ -64,11 +64,28 @@ npm run ingest-example
 | `clc verify <file.isl> [--bundle path]` | Verifier v0 |
 | `clc seal <file.isl> [--bundle path]` | Verify then emit SBP seal JSON |
 | `clc emit-ts <file.isl> [-o dir] [--bundle path]` | TypeScript skeleton |
-| `clc fill-ts <file.isl> [-o dir] [--bundle path] [--templates dir]` | Fill slots + `tsc --noEmit` |
+| `clc fill-ts <file.isl> [-o dir] [--bundle path] [--templates dir] [--llm dry-run\|openai]` | Fill slots + `tsc --noEmit` |
 | `clc vcir <file.isl>` | Print VCIR JSON |
 | `clc context plan <file.isl>` | JSON list of `CONTEXT need` refs |
 | `clc context ingest <file.isl> --bundle path --root dir` | Merge `file:` need slices into bundle (idempotent `meta.ingest` hashes) |
 | `clc context help` | Context loop subcommands |
+
+## LLM slot fill (hook)
+
+Slot fill for `fill: llm` slots goes through the `LlmSlotFiller` hook (`src/fill/llm-provider.ts`). The default path is **offline** — no network calls.
+
+| Variable | Values | Default | Purpose |
+|----------|--------|---------|---------|
+| `CLC_LLM_PROVIDER` | `dry-run`, `openai` | `dry-run` | Select LLM slot-fill provider for `clc fill-ts` |
+| `OPENAI_API_KEY` | (secret, not in repo) | — | Required only when using `--llm openai` or `CLC_LLM_PROVIDER=openai` (hook throws if missing; OpenAI calls are not wired in MVP) |
+
+CLI flag `--llm` overrides `CLC_LLM_PROVIDER` for that run:
+
+```bash
+node dist/cli.js fill-ts examples/hello-module.isl --bundle examples/bundle.json -o examples/generated --llm dry-run
+```
+
+`dry-run` uses `examples/slots/<slotId>.template` when present, otherwise deterministic placeholders from the slot type signature.
 
 ## Layout
 
@@ -80,7 +97,7 @@ clc/
   src/verify/     # Verifier v0
   src/seal/       # SBP content hashes
   src/emit/       # TypeScript backend
-  src/fill/       # Slot fill + tsc oracle
+  src/fill/       # Slot fill, llm-provider hook, tsc oracle
   src/context/    # plan + ingest
   examples/       # hello-module.isl, bundle.json, context-ingest.isl, slots/*.template
 ```

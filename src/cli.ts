@@ -9,6 +9,7 @@ import { parseBundle } from "./schemas/bundle.js";
 import { contextPlanRefs } from "./context/plan.js";
 import { emptyBundle, ingestContextPlan } from "./context/ingest.js";
 import { fillTypeScriptModules } from "./fill/typescript.js";
+import { parseLlmProviderId, defaultLlmProviderFromEnv } from "./fill/llm-provider.js";
 import { runTscOracle } from "./fill/tsc-oracle.js";
 import { verifyVcir } from "./verify/verifier.js";
 import { buildSbpSeal } from "./seal/index.js";
@@ -136,6 +137,10 @@ program
   .option("-o, --out <dir>", "Emitted TypeScript directory", "generated")
   .option("--bundle <path>", "Context Bundle JSON (for verify)")
   .option("--templates <dir>", "Slot fill templates (*.template)", "examples/slots")
+  .option(
+    "--llm <mode>",
+    "LLM slot-fill provider (dry-run | openai); default from CLC_LLM_PROVIDER or dry-run",
+  )
   .option("--skip-verify", "Fill even if verification fails")
   .option("--skip-tsc", "Fill only; do not run tsc oracle")
   .action(
@@ -145,6 +150,7 @@ program
         out: string;
         bundle?: string;
         templates: string;
+        llm?: string;
         skipVerify?: boolean;
         skipTsc?: boolean;
       },
@@ -170,9 +176,22 @@ program
       }
       const outDir = resolve(opts.out);
       const templateDir = resolve(opts.templates);
+      let llmProvider;
+      try {
+        llmProvider = opts.llm
+          ? parseLlmProviderId(opts.llm)
+          : defaultLlmProviderFromEnv();
+      } catch (err) {
+        console.error(err instanceof Error ? err.message : String(err));
+        process.exitCode = 1;
+        return;
+      }
       let fillResult: { paths: string[]; filled: string[] };
       try {
-        fillResult = fillTypeScriptModules(vcir, outDir, { templateDir });
+        fillResult = fillTypeScriptModules(vcir, outDir, {
+          templateDir,
+          llmProvider,
+        });
       } catch (err) {
         console.error(err instanceof Error ? err.message : String(err));
         process.exitCode = 1;
