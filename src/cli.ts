@@ -6,6 +6,7 @@ import { islToVcir } from "./compile/isl-to-vcir.js";
 import { emitTypeScriptSkeleton } from "./emit/typescript.js";
 import { parseAndValidateIsl } from "./parser/index.js";
 import { parseBundle } from "./schemas/bundle.js";
+import { contextPlanRefs } from "./context/plan.js";
 import { verifyVcir } from "./verify/verifier.js";
 
 const program = new Command();
@@ -84,20 +85,37 @@ program
     }
   });
 
-const context = program.command("context").description("Context Loop (MVP stubs)");
+const context = program.command("context").description("Context Loop");
+
+context
+  .command("plan <isl>")
+  .description("List CONTEXT need refs as JSON (for context loop planning)")
+  .action((islPath: string) => {
+    const { document, errors } = loadIsl(islPath);
+    if (errors.length > 0) {
+      for (const e of errors) console.error(e);
+      process.exitCode = 1;
+      return;
+    }
+    const refs = contextPlanRefs(document);
+    console.log(JSON.stringify(refs, null, 2));
+  });
 
 context
   .command("help")
-  .description("Context loop commands (plan, ingest, freeze — not yet implemented)")
+  .description("Context loop subcommands")
   .action(() => {
-    console.log(`clc context — Context Loop Compiler closure pipeline (MVP stub)
+    console.log(`clc context — Context Loop Compiler closure pipeline
 
-Subcommands (planned):
-  plan <file.isl>   List CONTEXT need refs and unresolved symbols
-  ingest <spec>     Fetch planned slices into bundle (not in MVP)
+Subcommands:
+  plan <file.isl>   JSON list of refs from CONTEXT need lines
+  help              This message
+
+Planned (not in MVP):
+  ingest <spec>     Fetch planned slices into bundle
   freeze            Append snapshot to bundle with incremental hash
 
-For now, pass a frozen bundle JSON to verify/emit-ts with --bundle.`);
+Pass a frozen bundle JSON to verify/emit-ts with --bundle.`);
   });
 
 program
