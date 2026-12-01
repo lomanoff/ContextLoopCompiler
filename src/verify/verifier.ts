@@ -1,6 +1,7 @@
 import type { ContextBundle } from "../schemas/bundle.js";
 import type { IslDocument } from "../schemas/isl.js";
 import type { Vcir } from "../schemas/vcir.js";
+import type { SealedModuleImport } from "../compose/types.js";
 
 export interface VerifyIssue {
   code: string;
@@ -113,6 +114,27 @@ function checkCfgReachability(
   return issues;
 }
 
+function resolveModuleRef(
+  ref: string,
+  composedFrom: NonNullable<Vcir["composedFrom"]>,
+  sealedImports: SealedModuleImport[],
+): boolean {
+  if (!ref.startsWith("module:")) return false;
+  const rest = ref.slice("module:".length);
+  const [alias, symbol] = rest.split("/");
+  if (!alias || !symbol) return false;
+  const imp = sealedImports.find((i) => i.alias === alias);
+  if (!imp) return false;
+  for (const mod of imp.vcir.modules) {
+    if (mod.exports.includes(symbol)) return true;
+    const qualified = `${alias}.${mod.name.split(".").pop() ?? mod.name}.${symbol}`;
+    if (mod.exports.some((e) => e === symbol || e.endsWith(`.${symbol}`) || e === qualified)) {
+      return true;
+    }
+  }
+  return composedFrom.some((c) => c.alias === alias);
+}
+
 function resolveRefInBundle(ref: string, bundle: ContextBundle): boolean {
   if (ref.startsWith("slot:")) return true;
   const normalized = ref.replace(/^bundle:/, "");
@@ -136,6 +158,7 @@ export function verifyVcir(
   vcir: Vcir,
   isl: IslDocument,
   bundle?: ContextBundle,
+  sealedImports?: SealedModuleImport[],
 ): VerifyResult {
   const issues: VerifyIssue[] = [];
   const caps = vcir.capabilities;
@@ -161,6 +184,21 @@ export function verifyVcir(
             message: `step ${step.id} references missing slot ${slotId}`,
           });
         }
+      } else if (step.ref.startsWith("module:")) {
+        const composed = vcir.composedFrom ?? [];
+        if (sealedImports && !resolveModuleRef(step.ref, composed, sealedImports)) {
+          issues.push({
+            code: "ref.module",
+            module: mod.name,
+            message: `step ${step.id} ref ${step.ref} not found in composed imports`,
+          });
+        } else if (!sealedImports && composed.length === 0) {
+          issues.push({
+            code: "ref.module",
+            module: mod.name,
+            message: `step ${step.id} ref ${step.ref} requires composed VCIR`,
+          });
+        }
       } else if (bundle && !step.ref.startsWith("slot:")) {
         if (!resolveRefInBundle(step.ref, bundle)) {
           issues.push({
@@ -173,12 +211,32 @@ export function verifyVcir(
     }
 
     for (const imp of mod.imports) {
-      if (bundle && !resolveRefInBundle(imp.ref, bundle)) {
+      if (imp.ref.startsWith("module:")) {
+        const composed = vcir.composedFrom ?? [];
+        if (sealedImports && !resolveModuleRef(imp.ref, composed, sealedImports)) {
+          issues.push({
+            code: "ref.import",
+            module: mod.name,
+            message: `IMPORT ${imp.ref} not found in composed imports`,
+          });
+        }
+      } else if (bundle && !resolveRefInBundle(imp.ref, bundle)) {
         issues.push({
           code: "ref.import",
           module: mod.name,
           message: `IMPORT ${imp.ref} not found in bundle`,
         });
+      }
+      if (imp.moduleSeal && sealedImports) {
+        const alias = imp.ref.startsWith("module:") ? imp.ref.slice("module:".length).split("/")[0] : undefined;
+        const found = sealedImports.find((s) => s.alias === alias);
+        if (found && imp.moduleSeal !== found.seal.seal) {
+          issues.push({
+            code: "ref.seal",
+            module: mod.name,
+            message: `IMPORT ${imp.ref} seal mismatch (expected ${imp.moduleSeal}, got ${found.seal.seal})`,
+          });
+        }
       }
     }
 
@@ -208,4 +266,20 @@ export function verifyVcir(
   }
 
   return { ok: issues.length === 0, issues };
+}
+
+/** Verifier v1: full-graph reachability and ref resolution on merged modular VCIR. */
+export function verifyComposedVcir(
+  vcir: Vcir,
+  isl: IslDocument,
+  bundle: ContextBundle | undefined,
+  sealedImports: SealedModuleImport[],
+): VerifyResult {
+  if (!vcir.composedFrom?.length) {
+    return {
+      ok: false,
+      issues: [{ code: "compose.missing", message: "composed VCIR missing composedFrom metadata" }],
+    };
+  }
+  return verifyVcir(vcir, isl, bundle, sealedImports);
 }

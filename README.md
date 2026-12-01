@@ -1,6 +1,6 @@
 # Context Loop Compiler (CLC) — MVP
 
-TypeScript CLI for **AI-VCI**: parse **ISL** intent specs, lower to **VCIR**, run **verifier v0**, and emit deterministic **TypeScript skeletons** with typed slots.
+TypeScript CLI for **AI-VCI**: parse **ISL** intent specs, lower to **VCIR**, run **verifier v0/v1** (modular compose), and emit deterministic **TypeScript skeletons** with typed slots.
 
 ## Concept
 
@@ -9,10 +9,11 @@ This package implements the first milestones of the [Context Loop Compiler](http
 1. **Context Bundle** — frozen symbols/types (JSON schema via Zod)
 2. **ISL** — line-oriented command language (`*.isl`)
 3. **VCIR** — verified codegen IR (CFG, effects, slots)
-4. **Verifier v0** — CFG reachability, effects ⊆ capabilities, bundle ref resolution
-5. **SBP seal** — content hash over bundle + ISL + VCIR + verifier version (`clc seal`)
-6. **TypeScript backend** — skeleton `.ts` files; slots throw until filled
-7. **Slot fill** — deterministic placeholders or `examples/slots/*.template`, then `tsc --noEmit` oracle
+4. **Verifier v0/v1** — CFG reachability, effects ⊆ capabilities, bundle ref resolution; **v1** on composed VCIR (`IMPORT_MODULE`, `module:` refs)
+5. **Modular compose** — seal submodules, merge VCIR at interface boundaries (`clc compose`)
+6. **SBP seal** — content hash over bundle + ISL + VCIR + verifier version (`clc seal`)
+7. **TypeScript backend** — skeleton `.ts` files; slots throw until filled
+8. **Slot fill** — deterministic placeholders or `examples/slots/*.template`, then `tsc --noEmit` oracle
 
 ## Documentation
 
@@ -35,6 +36,8 @@ node dist/cli.js verify examples/hello-module.isl --bundle examples/bundle.json
 node dist/cli.js emit-ts examples/hello-module.isl --bundle examples/bundle.json -o examples/generated
 node dist/cli.js fill-ts examples/hello-module.isl --bundle examples/bundle.json -o examples/generated
 node dist/cli.js seal examples/hello-module.isl --bundle examples/bundle.json
+node dist/cli.js verify examples/compose.isl
+node dist/cli.js compose examples/compose.isl
 ```
 
 Or run the full hello example chain (includes seal after verify):
@@ -61,7 +64,8 @@ npm run ingest-example
 | Command | Description |
 |---------|-------------|
 | `clc parse <file.isl>` | Syntax check |
-| `clc verify <file.isl> [--bundle path]` | Verifier v0 |
+| `clc verify <file.isl> [--bundle path]` | Verifier v0; compose files run verifier v1 |
+| `clc compose <file.isl> [--bundle path]` | Merge `IMPORT_MODULE` sealed VCIR + boundary checks |
 | `clc seal <file.isl> [--bundle path]` | Verify then emit SBP seal JSON |
 | `clc emit-ts <file.isl> [-o dir] [--bundle path]` | TypeScript skeleton |
 | `clc fill-ts <file.isl> [-o dir] [--bundle path] [--templates dir] [--llm dry-run\|openai]` | Fill slots + `tsc --noEmit` |
@@ -94,12 +98,13 @@ clc/
   src/schemas/    # Zod: Context Bundle, ISL document, VCIR
   src/parser/     # ISL tokenizer + AST
   src/compile/    # ISL → VCIR
-  src/verify/     # Verifier v0
+  src/verify/     # Verifier v0/v1
+  src/compose/    # Sealed submodule merge + boundary checks
   src/seal/       # SBP content hashes
   src/emit/       # TypeScript backend
   src/fill/       # Slot fill, llm-provider hook, tsc oracle
   src/context/    # plan + ingest
-  examples/       # hello-module.isl, bundle.json, context-ingest.isl, slots/*.template
+  examples/       # hello-module, mod-a/mod-b/compose.isl, bundle.json, slots/*.template
 ```
 
 ## Dogfooding

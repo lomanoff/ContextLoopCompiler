@@ -14,6 +14,7 @@ export const IslModuleSchema = z.object({
     z.object({
       ref: z.string(),
       alias: z.string().optional(),
+      moduleSeal: z.string().optional(),
     }),
   ),
   exports: z.array(z.string()),
@@ -71,6 +72,26 @@ export const IslDocumentSchema = z.object({
   assertCtx: z.array(z.string()),
   emit: z.enum(["vcir", "skeleton", "sbp"]).optional(),
   seal: z.boolean().optional(),
+  moduleImports: z
+    .array(
+      z.object({
+        path: z.string(),
+        seal: z.string(),
+        alias: z.string().optional(),
+        expectedInterface: z.string().optional(),
+      }),
+    )
+    .default([]),
+  interfaceBinds: z
+    .array(
+      z.object({
+        importAlias: z.string(),
+        interfaceName: z.string(),
+        effects: z.array(z.string()).default([]),
+        exports: z.array(z.string()).default([]),
+      }),
+    )
+    .default([]),
 });
 
 export type IslDocument = z.infer<typeof IslDocumentSchema>;

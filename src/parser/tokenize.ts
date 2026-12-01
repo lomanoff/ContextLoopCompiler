@@ -97,6 +97,8 @@ const KNOWN_COMMANDS = new Set([
   "END",
   "INTERFACE",
   "IMPORT",
+  "IMPORT_MODULE",
+  "INTERFACE_BIND",
   "EXPORT",
   "NODE",
   "EDGE",
@@ -147,6 +149,15 @@ export function validateCommandSyntax(commands: IslCommand[]): string[] {
     }
     if (cmd.command === "SLOT" && cmd.args.length !== 2) {
       errors.push(`line ${cmd.line}: SLOT requires id and type signature`);
+    }
+    if (cmd.command === "IMPORT_MODULE") {
+      const hasSeal = cmd.args.some((a) => a.startsWith("seal@"));
+      if (cmd.args.length < 2 || !hasSeal) {
+        errors.push(`line ${cmd.line}: IMPORT_MODULE requires path and seal@hash`);
+      }
+    }
+    if (cmd.command === "INTERFACE_BIND" && cmd.args.length < 2) {
+      errors.push(`line ${cmd.line}: INTERFACE_BIND requires importAlias and interfaceName`);
     }
   }
   if (moduleOpen) {

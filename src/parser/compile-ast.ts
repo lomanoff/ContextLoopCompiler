@@ -33,6 +33,8 @@ export function commandsToDocument(commands: IslCommand[]): IslDocument {
     contextNeeds: [],
     assertCtx: [],
     verify: true,
+    moduleImports: [],
+    interfaceBinds: [],
   };
 
   let current = null as ReturnType<typeof emptyModule> | null;
@@ -86,7 +88,42 @@ export function commandsToDocument(commands: IslCommand[]): IslDocument {
         const ref = cmd.args[0];
         const asIdx = cmd.args.indexOf("as");
         const alias = asIdx >= 0 ? cmd.args[asIdx + 1] : undefined;
-        current.imports.push({ ref, alias });
+        const moduleSeal = cmd.args.find((a) => a.startsWith("seal@"));
+        current.imports.push({ ref, alias, ...(moduleSeal ? { moduleSeal } : {}) });
+        break;
+      }
+      case "IMPORT_MODULE": {
+        const path = cmd.args[0];
+        const sealArg = cmd.args.find((a) => a.startsWith("seal@"));
+        if (!path || !sealArg) {
+          throw new Error(`IMPORT_MODULE at line ${cmd.line} requires path and seal@hash`);
+        }
+        let alias: string | undefined;
+        let expectedInterface: string | undefined;
+        const asIdx = cmd.args.indexOf("as");
+        if (asIdx >= 0 && cmd.args[asIdx + 1]) alias = cmd.args[asIdx + 1];
+        const ifaceIdx = cmd.args.indexOf("interface");
+        if (ifaceIdx >= 0 && cmd.args[ifaceIdx + 1]) {
+          expectedInterface = cmd.args[ifaceIdx + 1];
+        }
+        doc.moduleImports.push({ path, seal: sealArg, alias, expectedInterface });
+        break;
+      }
+      case "INTERFACE_BIND": {
+        const importAlias = cmd.args[0];
+        const interfaceName = cmd.args[1];
+        const effects: string[] = [];
+        const exports: string[] = [];
+        const effectsIdx = cmd.args.indexOf("effects");
+        const exportsIdx = cmd.args.indexOf("exports");
+        if (effectsIdx >= 0) {
+          const end = exportsIdx >= 0 ? exportsIdx : cmd.args.length;
+          effects.push(...cmd.args.slice(effectsIdx + 1, end));
+        }
+        if (exportsIdx >= 0) {
+          exports.push(...cmd.args.slice(exportsIdx + 1));
+        }
+        doc.interfaceBinds.push({ importAlias, interfaceName, effects, exports });
         break;
       }
       case "EXPORT":

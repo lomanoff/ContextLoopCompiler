@@ -59,7 +59,9 @@ DENY net exec
 | `MODULE` | `name` | Начало модуля (контекст до следующего `MODULE` или `END`). |
 | `END` | — | Закрыть текущий модуль. |
 | `INTERFACE` | `name` | Имя экспортируемого интерфейса модуля. |
-| `IMPORT` | `ref` [`as` `alias`] | Символ из Context Bundle (`pkg.Type`, `file:path#Symbol`). |
+| `IMPORT` | `ref` [`as` `alias`] [`seal@hash`] | Символ из Context Bundle (`pkg.Type`, `file:path#Symbol`) или `module:<alias>/<export>` при compose; опционально `seal@` для пинning sealed субмодуля. |
+| `IMPORT_MODULE` | `path` `seal@hash` [`as` `alias`] [`interface` `Name`] | Корневой уровень: подключить **sealed** субмодуль (верификация VCIR + совпадение SBP `seal`; путь относителен к compose-файлу). |
+| `INTERFACE_BIND` | `alias` `Interface` [`effects` `eff` …] [`exports` `sym` …] | Проверка границы compose: эффекты и экспорт интерфейса субмодуля. |
 | `EXPORT` | `symbol` … | Экспортируемые имена модуля. |
 
 ---
@@ -73,6 +75,22 @@ DENY net exec
 | `STEP` | `id` `effect` `ref` | Сокращение: узел `step` с эффектом и ссылкой на реализацию/slot. |
 | `PRE` | `step_id` `"predicate"` | Предусловие шага. |
 | `POST` | `step_id` `"predicate"` | Постусловие шага. |
+
+**Модульная композиция (sealed VCIR):**
+
+```isl
+IMPORT_MODULE mod-a.isl seal@sha256:... as moda interface Greeter
+IMPORT_MODULE mod-b.isl seal@sha256:... as modb interface Logger
+INTERFACE_BIND moda Greeter effects pure exports greet
+INTERFACE_BIND modb Logger effects io:write exports writeln
+
+MODULE app
+IMPORT module:moda/greet
+STEP run pure module:moda/greet
+END
+```
+
+Перед compose получите `seal` для каждого субмодуля: `clc seal mod-a.isl` (путь в `IMPORT_MODULE` должен совпадать с аргументом `clc seal`).
 
 **Пример:**
 
@@ -175,7 +193,8 @@ EMIT sbp
 | Команда shell | Действие |
 |---------------|----------|
 | `clc parse <file.isl>` | Разбор и ошибки синтаксиса |
-| `clc verify <file.isl> [--bundle path]` | Verify v0 |
+| `clc verify <file.isl> [--bundle path]` | Verify v0; для файлов с `IMPORT_MODULE` — verifier v1 (compose) |
+| `clc compose <file.isl> [--bundle path]` | Seal-check субмодулей, merge VCIR JSON, verifier v1 |
 | `clc seal <file.isl> [--bundle path]` | Verify + JSON SBP seal |
 | `clc emit-ts <file.isl> [-o dir]` | Скелет TypeScript |
 | `clc vcir <file.isl>` | Вывести VCIR JSON |

@@ -20,7 +20,11 @@ export function islToVcir(doc: IslDocument): Vcir {
     return {
       name: m.name,
       interfaceName: m.interfaceName,
-      imports: m.imports,
+      imports: m.imports.map((i) => ({
+        ref: i.ref,
+        alias: i.alias,
+        moduleSeal: i.moduleSeal,
+      })),
       exports: m.exports,
       cfg: {
         nodes: m.nodes,

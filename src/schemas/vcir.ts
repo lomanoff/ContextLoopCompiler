@@ -26,6 +26,8 @@ export const VcirModuleSchema = z.object({
     z.object({
       ref: z.string(),
       alias: z.string().optional(),
+      moduleSeal: z.string().optional(),
+      vcirHash: z.string().optional(),
     }),
   ),
   exports: z.array(z.string()),
@@ -64,6 +66,17 @@ export const VcirSchema = z.object({
   goals: z.array(z.object({ id: z.string(), predicate: z.string() })),
   invariants: z.array(z.object({ id: z.string(), predicate: z.string() })),
   modules: z.array(VcirModuleSchema),
+  composedFrom: z
+    .array(
+      z.object({
+        islPath: z.string(),
+        alias: z.string(),
+        seal: z.string(),
+        vcirHash: z.string(),
+        interfaceName: z.string().optional(),
+      }),
+    )
+    .optional(),
 });
 
 export type Vcir = z.infer<typeof VcirSchema>;

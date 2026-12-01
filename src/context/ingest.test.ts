@@ -29,6 +29,8 @@ const docWithFileNeed: IslDocument = {
   ],
   assertCtx: [],
   verify: true,
+  moduleImports: [],
+  interfaceBinds: [],
 };
 
 describe("ingestFileRef", () => {

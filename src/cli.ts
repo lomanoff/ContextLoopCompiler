@@ -13,6 +13,7 @@ import { parseLlmProviderId, defaultLlmProviderFromEnv } from "./fill/llm-provid
 import { runTscOracle } from "./fill/tsc-oracle.js";
 import { verifyVcir } from "./verify/verifier.js";
 import { buildSbpSeal } from "./seal/index.js";
+import { composeIslToVcir } from "./compose/index.js";
 
 const program = new Command();
 
@@ -32,6 +33,24 @@ function loadBundle(path: string | undefined) {
 function requiredBundleHash(requireBundle: string): string {
   return requireBundle.startsWith("bundle@") ? requireBundle.slice("bundle@".length) : requireBundle;
 }
+
+program
+  .command("compose <isl>")
+  .description("Verify sealed submodules (IMPORT_MODULE), merge VCIR, run verifier v1")
+  .option("--bundle <path>", "Context Bundle JSON (shared by root and imports)")
+  .action((islPath: string, opts: { bundle?: string }) => {
+    const bundle = loadBundle(opts.bundle);
+    const result = composeIslToVcir(islPath, bundle);
+    if (!result.ok || !result.vcir) {
+      for (const issue of result.issues) {
+        const loc = issue.module ? `[${issue.module}] ` : "";
+        console.error(`${issue.code}: ${loc}${issue.message}`);
+      }
+      process.exitCode = 1;
+      return;
+    }
+    console.log(JSON.stringify(result.vcir, null, 2));
+  });
 
 program
   .command("seal <isl>")
@@ -82,6 +101,19 @@ program
       return;
     }
     const bundle = loadBundle(opts.bundle);
+    if (document.moduleImports.length > 0) {
+      const composed = composeIslToVcir(islPath, bundle);
+      if (!composed.ok) {
+        for (const issue of composed.issues) {
+          const loc = issue.module ? `[${issue.module}] ` : "";
+          console.error(`${issue.code}: ${loc}${issue.message}`);
+        }
+        process.exitCode = 1;
+        return;
+      }
+      console.log("verify: ok (composed)");
+      return;
+    }
     const vcir = islToVcir(document);
     const result = verifyVcir(vcir, document, bundle);
     if (!result.ok) {
