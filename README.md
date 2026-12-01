@@ -47,6 +47,13 @@ Seal only:
 
 ```bash
 npm run seal-example
+node dist/cli.js context ingest examples/context-ingest.isl --bundle /tmp/ingested-bundle.json --root examples
+```
+
+Or:
+
+```bash
+npm run ingest-example
 ```
 
 ## CLI (MVP)
@@ -60,6 +67,7 @@ npm run seal-example
 | `clc fill-ts <file.isl> [-o dir] [--bundle path] [--templates dir]` | Fill slots + `tsc --noEmit` |
 | `clc vcir <file.isl>` | Print VCIR JSON |
 | `clc context plan <file.isl>` | JSON list of `CONTEXT need` refs |
+| `clc context ingest <file.isl> --bundle path --root dir` | Merge `file:` need slices into bundle (idempotent `meta.ingest` hashes) |
 | `clc context help` | Context loop subcommands |
 
 ## Layout
@@ -73,7 +81,8 @@ clc/
   src/seal/       # SBP content hashes
   src/emit/       # TypeScript backend
   src/fill/       # Slot fill + tsc oracle
-  examples/       # hello-module.isl, bundle.json, slots/*.template
+  src/context/    # plan + ingest
+  examples/       # hello-module.isl, bundle.json, context-ingest.isl, slots/*.template
 ```
 
 ## Dogfooding

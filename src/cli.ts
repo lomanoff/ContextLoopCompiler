@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { Command } from "commander";
 import { islToVcir } from "./compile/isl-to-vcir.js";
@@ -7,6 +7,7 @@ import { emitTypeScriptSkeleton } from "./emit/typescript.js";
 import { parseAndValidateIsl } from "./parser/index.js";
 import { parseBundle } from "./schemas/bundle.js";
 import { contextPlanRefs } from "./context/plan.js";
+import { emptyBundle, ingestContextPlan } from "./context/ingest.js";
 import { fillTypeScriptModules } from "./fill/typescript.js";
 import { runTscOracle } from "./fill/tsc-oracle.js";
 import { verifyVcir } from "./verify/verifier.js";
@@ -216,18 +217,53 @@ context
   });
 
 context
+  .command("ingest <isl>")
+  .description("Resolve CONTEXT need file: slices under --root and merge into bundle JSON")
+  .requiredOption("--bundle <path>", "Context Bundle JSON (created or updated)")
+  .requiredOption("--root <dir>", "Root directory for file: refs")
+  .action((islPath: string, opts: { bundle: string; root: string }) => {
+    const { document, errors } = loadIsl(islPath);
+    if (errors.length > 0) {
+      for (const e of errors) console.error(e);
+      process.exitCode = 1;
+      return;
+    }
+    const bundlePath = resolve(opts.bundle);
+    let bundle = emptyBundle();
+    if (existsSync(bundlePath)) {
+      bundle = loadBundle(bundlePath) ?? emptyBundle();
+    }
+    const rootDir = resolve(opts.root);
+    const result = ingestContextPlan(document, { bundle, rootDir });
+    for (const w of result.warnings) console.error(`ingest: warning: ${w}`);
+    mkdirSync(dirname(bundlePath), { recursive: true });
+    writeFileSync(bundlePath, `${JSON.stringify(result.bundle, null, 2)}\n`, "utf8");
+    console.log(
+      JSON.stringify(
+        {
+          ingested: result.ingested,
+          skipped: result.skipped,
+          bundleHash: result.bundle.hash,
+        },
+        null,
+        2,
+      ),
+    );
+  });
+
+context
   .command("help")
   .description("Context loop subcommands")
   .action(() => {
     console.log(`clc context — Context Loop Compiler closure pipeline
 
 Subcommands:
-  plan <file.isl>   JSON list of refs from CONTEXT need lines
-  help              This message
+  plan <file.isl>              JSON list of refs from CONTEXT need lines
+  ingest <file.isl> --bundle --root   Merge file: need slices into bundle (idempotent)
+  help                         This message
 
 Planned (not in MVP):
-  ingest <spec>     Fetch planned slices into bundle
-  freeze            Append snapshot to bundle with incremental hash
+  freeze                       Append snapshot to bundle with incremental hash
 
 Pass a frozen bundle JSON to verify/emit-ts with --bundle.`);
   });

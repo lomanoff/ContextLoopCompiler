@@ -180,6 +180,7 @@ EMIT sbp
 | `clc emit-ts <file.isl> [-o dir]` | Скелет TypeScript |
 | `clc vcir <file.isl>` | Вывести VCIR JSON |
 | `clc context plan <file.isl>` | Список `CONTEXT need` для loop |
+| `clc context ingest <file.isl> --bundle path --root dir` | Влить `file:` срезы в Context Bundle (идемпотентно, `meta.ingest`) |
 
 ---
 

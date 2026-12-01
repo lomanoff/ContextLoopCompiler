@@ -45,13 +45,29 @@ export interface IslCommand {
   line: number;
 }
 
+/** Strip `#` comments; `#` inside double-quoted strings is preserved (e.g. `file:path#Symbol`). */
+function stripLineComment(raw: string): string {
+  let inString = false;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    if (ch === '"') {
+      inString = !inString;
+    } else if (ch === "#" && !inString) {
+      const prev = i > 0 ? raw[i - 1]! : " ";
+      if (i === 0 || /\s/.test(prev)) {
+        return raw.slice(0, i);
+      }
+    }
+  }
+  return raw;
+}
+
 export function parseIslSource(source: string): IslCommand[] {
   const lines = source.split(/\r?\n/);
   const commands: IslCommand[] = [];
   for (let ln = 0; ln < lines.length; ln++) {
     const raw = lines[ln];
-    const hash = raw.indexOf("#");
-    const line = hash >= 0 ? raw.slice(0, hash) : raw;
+    const line = stripLineComment(raw);
     const trimmed = line.trim();
     if (!trimmed) continue;
     const tokens = tokenizeLine(trimmed, ln + 1);
