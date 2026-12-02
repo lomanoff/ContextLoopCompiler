@@ -40,9 +40,7 @@ After `npm install` and `npm run build`, start the **Cursor Dark** workbench UI 
 npm run gui
 ```
 
-The server prints a URL (default `http://127.0.0.1:3847/`). Pick an example from the sidebar, run **Verify** on `hello-module.isl` (uses `examples/bundle.json`), and read stdout/stderr in the bottom panel. Optional env: `CLC_GUI_PORT`, `CLC_GUI_HOST`.
-
-Pipeline buttons beyond **verify** and JSON artifact tabs are stubs in the first slice; the same CLI drives later wiring.
+The server prints a URL (default `http://127.0.0.1:3847/`). Pick an example from the sidebar and use the pipeline toolbar (**Verify**, **Seal**, **Emit TS**, **Fill TS**) with bundle paths matching the README chains (`hello-module` → `examples/bundle.json`, `order-cancel` → `examples/bundle-order.json`, `context-closure` → `examples/closure-bundle.json`). The right-hand tabs fetch **VCIR**, **Seal**, **Governor** (`governor check`), and **Closure** (`context closure` on `context-closure.isl`, showing `closed` / `remainingNeeds`). The **Ledger** tab loads `examples/refinement/hello.ledger.json`; enable **--ledger** (hello-module only) to pass the compile gate. Verifier and governor messages appear in the red **error banner** above the terminal panel, not only as exit codes. Use **Closure demo** or **Run closure** for the context-loop example. Optional env: `CLC_GUI_PORT`, `CLC_GUI_HOST`.
 
 Run via `node dist/cli.js` or `npx` with `bin` linked locally:
 

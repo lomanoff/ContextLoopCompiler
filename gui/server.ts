@@ -2,18 +2,21 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { readdir, readFile } from "node:fs/promises";
 import { extname } from "node:path";
-import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { cliPath, examplesDir, guiStaticDir, resolveRepoPath } from "./repo-paths.js";
+import { exampleMeta, LEDGER_HELLO_PATH } from "./example-meta.js";
+import { runCli, subcommandArgv } from "./run-cli.js";
 
 const PORT = Number(process.env.CLC_GUI_PORT ?? 3847);
 const HOST = process.env.CLC_GUI_HOST ?? "127.0.0.1";
 
 type RunBody = {
-  subcommand?: string;
+  subcommand?: string | string[];
   islPath?: string;
   bundlePath?: string;
+  ledgerPath?: string;
   extraArgs?: string[];
+  outDir?: string;
 };
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
@@ -64,42 +67,56 @@ async function handleApiExampleFile(name: string, res: ServerResponse): Promise<
   const path = `examples/${name}`;
   try {
     const content = await readFile(resolveRepoPath(path), "utf8");
-    sendJson(res, 200, { name, path, content });
+    sendJson(res, 200, { name, path, content, meta: exampleMeta(name) });
   } catch {
     sendJson(res, 404, { error: "not found" });
   }
 }
 
-function runCli(
-  subcommand: string,
-  islPath: string,
-  bundlePath: string | undefined,
-  extraArgs: string[] = []
-): Promise<{ stdout: string; stderr: string; exitCode: number }> {
-  const args = [cliPath(), subcommand, islPath];
-  if (bundlePath) args.push("--bundle", bundlePath);
-  args.push(...extraArgs);
+async function handleApiExampleMeta(name: string, res: ServerResponse): Promise<void> {
+  if (!/^[\w.-]+\.isl$/.test(name)) {
+    sendJson(res, 400, { error: "invalid example name" });
+    return;
+  }
+  sendJson(res, 200, exampleMeta(name));
+}
 
-  return new Promise((resolve) => {
-    const child = spawn(process.execPath, args, {
-      cwd: resolveRepoPath("."),
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    let stdout = "";
-    let stderr = "";
-    child.stdout?.on("data", (d) => {
-      stdout += d.toString();
-    });
-    child.stderr?.on("data", (d) => {
-      stderr += d.toString();
-    });
-    child.on("close", (code) => {
-      resolve({ stdout, stderr, exitCode: code ?? 1 });
-    });
-    child.on("error", (err) => {
-      resolve({ stdout, stderr: String(err), exitCode: 1 });
-    });
-  });
+async function handleApiLedger(res: ServerResponse): Promise<void> {
+  try {
+    const abs = resolveRepoPath(LEDGER_HELLO_PATH);
+    const content = await readFile(abs, "utf8");
+    const data = JSON.parse(content) as unknown;
+    sendJson(res, 200, { path: LEDGER_HELLO_PATH, data });
+  } catch {
+    sendJson(res, 404, { error: "ledger not found" });
+  }
+}
+
+function subcommandNeedsBundle(subcommand: string | string[] | undefined): boolean {
+  const parts = subcommandArgv(subcommand);
+  const head = parts[0] ?? "";
+  if (head === "vcir" || head === "parse" || head === "compose") return false;
+  if (head === "context" && parts[1] === "plan") return false;
+  return true;
+}
+
+function buildExtraArgs(body: RunBody, exampleName: string): string[] {
+  const extra = [...(body.extraArgs ?? [])];
+  const sub = subcommandArgv(body.subcommand).join(" ");
+  if ((sub === "emit-ts" || sub === "fill-ts" || sub === "emit-rust" || sub === "fill-rust") && !extra.some((a) => a === "-o" || a === "--out")) {
+    const outDir = body.outDir ?? exampleMeta(exampleName).emitOutDir;
+    extra.push("-o", resolveRepoPath(outDir));
+  }
+  if (sub === "fill-ts" && !extra.some((a) => a === "--templates")) {
+    extra.push("--templates", resolveRepoPath("examples/slots"));
+  }
+  if (sub === "context closure" && !extra.some((a) => a === "--root")) {
+    extra.push("--root", resolveRepoPath("examples"));
+  }
+  if (body.ledgerPath && !extra.some((a) => a === "--ledger")) {
+    extra.push("--ledger", resolveRepoPath(body.ledgerPath));
+  }
+  return extra;
 }
 
 async function handleApiRun(req: IncomingMessage, res: ServerResponse): Promise<void> {
@@ -111,21 +128,21 @@ async function handleApiRun(req: IncomingMessage, res: ServerResponse): Promise<
     return;
   }
 
-  const subcommand = body.subcommand ?? "verify";
   if (!body.islPath) {
     sendJson(res, 400, { error: "islPath required" });
     return;
   }
 
+  const subcommand = body.subcommand ?? "verify";
+  const exampleName = body.islPath.replace(/^examples\//, "");
+
   try {
     const islAbs = resolveRepoPath(body.islPath);
-    const bundleRel = body.bundlePath;
-    const result = await runCli(
-      subcommand,
-      islAbs,
-      bundleRel ? resolveRepoPath(bundleRel) : undefined,
-      body.extraArgs ?? []
-    );
+    const bundleRel = body.bundlePath ?? exampleMeta(exampleName).bundlePath;
+    const bundleAbs =
+      bundleRel && subcommandNeedsBundle(subcommand) ? resolveRepoPath(bundleRel) : undefined;
+    const extraArgs = buildExtraArgs(body, exampleName);
+    const result = await runCli(subcommand, islAbs, { bundleAbs, extraArgs });
     sendJson(res, 200, result);
   } catch (err) {
     sendJson(res, 400, { error: String(err) });
@@ -171,6 +188,17 @@ export async function handleRequest(
   const exampleMatch = pathname.match(/^\/api\/examples\/([^/]+)$/);
   if (exampleMatch && req.method === "GET") {
     await handleApiExampleFile(decodeURIComponent(exampleMatch[1]!), res);
+    return;
+  }
+
+  const metaMatch = pathname.match(/^\/api\/example-meta\/([^/]+)$/);
+  if (metaMatch && req.method === "GET") {
+    await handleApiExampleMeta(decodeURIComponent(metaMatch[1]!), res);
+    return;
+  }
+
+  if (pathname === "/api/ledger" && req.method === "GET") {
+    await handleApiLedger(res);
     return;
   }
 
