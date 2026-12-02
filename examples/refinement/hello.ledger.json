@@ -1,7 +1,7 @@
 {
   "version": "refinement-ledger/0.1",
   "anchor": {
-    "islPath": "/agent/repos/ContextLoopCompiler/examples/hello-module.isl",
+    "islPath": "examples/hello-module.isl",
     "entryId": "e0"
   },
   "chainHash": "sha256:8f78540771b8c4768403116659685e1e45311bc8d842ac6fafdfc1b6bc809756",
