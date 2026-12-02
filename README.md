@@ -32,6 +32,18 @@ npm install
 npm run build
 ```
 
+## GUI playground (local)
+
+After `npm install` and `npm run build`, start the **Cursor Dark** workbench UI (localhost only):
+
+```bash
+npm run gui
+```
+
+The server prints a URL (default `http://127.0.0.1:3847/`). Pick an example from the sidebar, run **Verify** on `hello-module.isl` (uses `examples/bundle.json`), and read stdout/stderr in the bottom panel. Optional env: `CLC_GUI_PORT`, `CLC_GUI_HOST`.
+
+Pipeline buttons beyond **verify** and JSON artifact tabs are stubs in the first slice; the same CLI drives later wiring.
+
 Run via `node dist/cli.js` or `npx` with `bin` linked locally:
 
 ```bash
@@ -182,6 +194,7 @@ clc/
   src/emit/       # TypeScript + Rust backends
   src/fill/       # Slot fill, llm-provider hook, tsc oracle
   src/context/    # plan + ingest
+  gui/            # playground static + local HTTP server (`npm run gui`)
   examples/       # hello-module, refinement/hello.ledger.json, order-cancel, compose chain, slots/*.template
 ```
 

@@ -7,7 +7,8 @@
     "clc": "./dist/cli.js"
   },
   "scripts": {
-    "build": "tsc",
+    "build": "tsc && tsc -p gui/tsconfig.json",
+    "gui": "npm run build && node dist/gui/server.js",
     "prepare": "npm run build",
     "test": "node --test dist/**/*.test.js",
     "verify-example": "node dist/cli.js verify examples/hello-module.isl --bundle examples/bundle.json",

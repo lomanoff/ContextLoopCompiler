@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CLC Playground</title>
+    <link rel="stylesheet" href="/styles/cursor-dark.css" />
+  </head>
+  <body>
+    <div id="app">
+      <aside class="activity-bar">
+        <h2>Examples</h2>
+        <ul id="example-list" class="example-list"></ul>
+      </aside>
+
+      <main class="workbench-main">
+        <div class="toolbar" role="toolbar" aria-label="Pipeline steps">
+          <button type="button" class="primary" id="btn-verify">Verify</button>
+          <button type="button" disabled title="Slice 2">Seal</button>
+          <button type="button" disabled title="Slice 2">Emit TS</button>
+          <button type="button" disabled title="Slice 2">Fill TS</button>
+          <span class="stub">Rust — stub</span>
+        </div>
+        <div class="editor-preview">
+          <pre id="isl-preview"><span class="placeholder">Select an example from the sidebar.</span></pre>
+        </div>
+      </main>
+
+      <aside class="artifacts">
+        <div class="artifact-tabs" role="tablist">
+          <button type="button" class="active" data-tab="vcir" disabled>VCIR</button>
+          <button type="button" data-tab="seal" disabled>Seal</button>
+          <button type="button" data-tab="governor" disabled>Governor</button>
+          <button type="button" data-tab="closure" disabled>Closure</button>
+          <button type="button" data-tab="ledger" disabled>Ledger</button>
+        </div>
+        <div class="artifact-pane" id="artifact-pane">
+          JSON artifact views will appear here in a later slice.
+        </div>
+      </aside>
+
+      <section class="panel" aria-label="Terminal output">
+        <div class="panel-header">
+          <span>Output</span>
+          <span id="exit-code" class="exit-code"></span>
+        </div>
+        <pre id="panel-output" class="panel-output"></pre>
+      </section>
+    </div>
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>

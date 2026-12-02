@@ -1,0 +1,241 @@
+/* Cursor Dark workbench tokens — see docs/clc-development-plan.md */
+:root {
+  --bg-deep: #141414;
+  --bg-editor: #181818;
+  --fg-primary: #f0f0f0;
+  --fg-muted: rgba(240, 240, 240, 0.6);
+  --border: rgba(255, 255, 255, 0.08);
+  --line-highlight: #262626;
+  --selection: #404040;
+  --accent: #81a1c1;
+  --success: #3fa266;
+  --error: #e34671;
+  --warning: #f1b467;
+  --font-ui: system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, Menlo, Consolas, "Courier New", monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg-editor);
+  color: var(--fg-primary);
+  font-family: var(--font-ui);
+  font-size: 13px;
+}
+
+#app {
+  display: grid;
+  grid-template-columns: 220px 1fr 280px;
+  grid-template-rows: 1fr 200px;
+  grid-template-areas:
+    "sidebar main artifacts"
+    "sidebar panel panel";
+  height: 100vh;
+}
+
+.activity-bar {
+  grid-area: sidebar;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-deep);
+  border-right: 1px solid var(--border);
+}
+
+.activity-bar h2 {
+  margin: 0;
+  padding: 12px 14px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--fg-muted);
+}
+
+.example-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.example-list li {
+  padding: 6px 14px;
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--fg-muted);
+  border-left: 2px solid transparent;
+}
+
+.example-list li:hover {
+  background: var(--line-highlight);
+  color: var(--fg-primary);
+}
+
+.example-list li.selected {
+  background: var(--line-highlight);
+  color: var(--fg-primary);
+  border-left-color: var(--accent);
+}
+
+.workbench-main {
+  grid-area: main;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--bg-editor);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--bg-deep);
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.toolbar button {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  padding: 4px 10px;
+  background: transparent;
+  color: var(--fg-primary);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.toolbar button:hover:not(:disabled) {
+  background: var(--line-highlight);
+}
+
+.toolbar button.primary {
+  border-color: var(--accent);
+}
+
+.toolbar button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.toolbar .stub {
+  color: var(--fg-muted);
+  font-size: 11px;
+}
+
+.editor-preview {
+  flex: 1;
+  overflow: auto;
+  padding: 12px 16px;
+}
+
+.editor-preview pre {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--fg-primary);
+}
+
+.editor-preview .placeholder {
+  color: var(--fg-muted);
+}
+
+.artifacts {
+  grid-area: artifacts;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-deep);
+  border-left: 1px solid var(--border);
+}
+
+.artifact-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+}
+
+.artifact-tabs button {
+  flex: 1;
+  padding: 8px 6px;
+  font-size: 11px;
+  background: transparent;
+  color: var(--fg-muted);
+  border: none;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+
+.artifact-tabs button.active {
+  color: var(--fg-primary);
+  border-bottom-color: var(--accent);
+}
+
+.artifact-pane {
+  flex: 1;
+  overflow: auto;
+  padding: 10px 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--fg-muted);
+}
+
+.panel {
+  grid-area: panel;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-deep);
+  border-top: 1px solid var(--border);
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--fg-muted);
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-header .exit-code {
+  font-family: var(--font-mono);
+}
+
+.panel-header .exit-code.ok {
+  color: var(--success);
+}
+
+.panel-header .exit-code.fail {
+  color: var(--error);
+}
+
+.panel-output {
+  flex: 1;
+  margin: 0;
+  padding: 8px 12px;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  color: var(--fg-primary);
+}
+
+.panel-output.stderr {
+  color: var(--error);
+}
