@@ -2,6 +2,7 @@ node_modules/
 dist/
 examples/generated/
 examples/generated-order/
+examples/generated-compose/
 examples/ingested-bundle.json
 examples/closure-bundle.json
 examples/generated-rust/

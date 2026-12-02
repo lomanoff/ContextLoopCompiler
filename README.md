@@ -40,6 +40,21 @@ node dist/cli.js fill-ts examples/hello-module.isl --bundle examples/bundle.json
 node dist/cli.js seal examples/hello-module.isl --bundle examples/bundle.json
 node dist/cli.js verify examples/compose.isl
 node dist/cli.js compose examples/compose.isl
+```
+
+Modular sealed VCIR (verify → seal submodules → compose root → emit/fill TS on leaf modules):
+
+```bash
+npm run compose-chain
+```
+
+Or compose only:
+
+```bash
+npm run compose-example
+```
+
+```bash
 node dist/cli.js verify examples/order-cancel.isl --bundle examples/bundle-order.json
 ```
 
@@ -140,7 +155,7 @@ clc/
   src/emit/       # TypeScript + Rust backends
   src/fill/       # Slot fill, llm-provider hook, tsc oracle
   src/context/    # plan + ingest
-  examples/       # hello-module, order-cancel, mod-a/mod-b/compose.isl, bundle JSON, slots/*.template
+  examples/       # hello-module, order-cancel, mod-a/mod-b/mod-c/compose.isl, bundle JSON, slots/*.template
 ```
 
 ## Dogfooding

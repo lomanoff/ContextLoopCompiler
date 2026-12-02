@@ -90,7 +90,51 @@ STEP run pure module:moda/greet
 END
 ```
 
-Перед compose получите `seal` для каждого субмодуля: `clc seal mod-a.isl` (путь в `IMPORT_MODULE` должен совпадать с аргументом `clc seal`).
+Перед compose получите `seal` для каждого субмодуля: `clc seal mod-a.isl` (путь в `IMPORT_MODULE` должен совпадать с аргументом `clc seal` — запускайте `seal` из той же рабочей директории, относительно которой задан путь в `IMPORT_MODULE`, обычно `examples/`).
+
+### Modular compose workflow
+
+Полный e2e по sealed субмодулям `mod-a` / `mod-b` / `mod-c` и корню `compose.isl` (пайплайн greet → format → log, `GOAL` / `INVARIANT`, `INTERFACE_BIND`):
+
+```bash
+npm install && npm run build
+npm run compose-chain
+```
+
+По шагам (из корня репозитория):
+
+```bash
+# 1) Верификация leaf-модулей
+node dist/cli.js verify examples/mod-a.isl
+node dist/cli.js verify examples/mod-b.isl
+node dist/cli.js verify examples/mod-c.isl
+
+# 2) SBP seal (пути как в IMPORT_MODULE — из каталога examples/)
+cd examples
+node ../dist/cli.js seal mod-a.isl
+node ../dist/cli.js seal mod-b.isl
+node ../dist/cli.js seal mod-c.isl
+cd ..
+
+# 3) Вставьте seal@sha256:… в IMPORT_MODULE compose.isl, затем compose
+node dist/cli.js verify examples/compose.isl
+node dist/cli.js compose examples/compose.isl
+
+# 4) TypeScript на субмодулях (корень compose — merge VCIR, emit-ts только для leaf)
+cd examples
+node ../dist/cli.js emit-ts mod-a.isl -o generated-compose
+node ../dist/cli.js emit-ts mod-b.isl -o generated-compose
+node ../dist/cli.js emit-ts mod-c.isl -o generated-compose
+node ../dist/cli.js fill-ts mod-a.isl -o generated-compose --templates slots --skip-tsc
+node ../dist/cli.js fill-ts mod-b.isl -o generated-compose --templates slots --skip-tsc
+node ../dist/cli.js fill-ts mod-c.isl -o generated-compose --templates slots
+```
+
+Только verify + compose без emit:
+
+```bash
+npm run compose-example
+```
 
 **Пример:**
 
