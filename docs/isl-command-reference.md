@@ -179,6 +179,21 @@ ALLOW_IMPORT loadData bundle:types/LoadedState
 | `CONTEXT` | `freeze` | Зафиксировать текущий снимок контекста (при компиляции CLI). |
 | `ASSERT_CTX` | `"predicate"` | Утверждение о bundle (например, символ существует). |
 
+### Пара `file:types/...` и `bundle:types/<Name>`
+
+В одной строке `CONTEXT need` можно указать пару: срез TypeScript-файла и слот bundle-типа с тем же именем символа:
+
+```isl
+CONTEXT need file:types/greeting.ts#GreetingMessage bundle:types/GreetingMessage
+```
+
+CLI (`clc context ingest` / `context closure`) при обработке `file:types/...#Name` регистрирует символ под ключом `types/Name`. Для `bundle:types/Name` ingest подтягивает тот же срез, если:
+
+- в этом же `CONTEXT need` есть согласованная ссылка `file:types/...#Name`, или
+- под `--root` в каталоге `types/` найден `.ts`-файл с экспортом `Name` (например `examples/types/greeting.ts` для `GreetingMessage`).
+
+См. `examples/context-closure.isl` и `npm run closure-example`.
+
 ---
 
 ## Сборка и печать

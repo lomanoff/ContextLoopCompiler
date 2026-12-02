@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { resolve, relative, normalize, sep } from "node:path";
 import type { ContextBundle, BundleSymbolSchema } from "../schemas/bundle.js";
 import type { IslDocument } from "../schemas/isl.js";
@@ -92,6 +92,9 @@ function symbolKeysForFileRef(ref: string, relativePath: string, symbol?: string
   const stem = slash >= 0 ? posixPath.slice(slash + 1) : posixPath;
   const base = stem.replace(/\.[^.]+$/, "");
   if (symbol) keys.add(`${base}/${symbol}`);
+  if (symbol && posixPath.replace(/\\/g, "/").startsWith("types/")) {
+    keys.add(`types/${symbol}`);
+  }
   return [...keys];
 }
 
@@ -181,6 +184,90 @@ export function ingestBundleRef(
   return { status: "missing" };
 }
 
+function parseBundleTypesRef(ref: string): string | undefined {
+  if (!ref.startsWith("bundle:types/")) return undefined;
+  const name = ref.slice("bundle:types/".length);
+  return name.length > 0 ? name : undefined;
+}
+
+function bundleTypesKey(typeName: string): string {
+  return `types/${typeName}`;
+}
+
+function findPairedFileRef(document: IslDocument, bundleTypesRef: string): string | undefined {
+  const typeName = parseBundleTypesRef(bundleTypesRef);
+  if (!typeName) return undefined;
+  for (const need of document.contextNeeds) {
+    if (!need.refs.includes(bundleTypesRef)) continue;
+    for (const r of need.refs) {
+      if (!r.startsWith("file:")) continue;
+      const parsed = parseFileRef(r);
+      if (parsed?.symbol === typeName) return r;
+    }
+  }
+  return undefined;
+}
+
+function discoverTypesFileRef(rootDir: string, typeName: string): string | undefined {
+  const typesDir = resolveUnderRoot(rootDir, "types");
+  if (!typesDir || !existsSync(typesDir)) return undefined;
+  for (const ent of readdirSync(typesDir)) {
+    if (!ent.endsWith(".ts")) continue;
+    const relativePath = `types/${ent}`;
+    const abs = resolveUnderRoot(rootDir, relativePath);
+    if (!abs) continue;
+    const source = readFileSync(abs, "utf8");
+    if (extractTypeScriptSymbol(source, typeName)) {
+      return `file:${relativePath}#${typeName}`;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Resolve `bundle:types/<Name>` via paired `file:types/...#Name` in the same CONTEXT need,
+ * or any `types/*.ts` under `rootDir` that exports `<Name>`.
+ */
+export function ingestBundleTypesRef(
+  document: IslDocument,
+  bundle: ContextBundle,
+  ref: string,
+  rootDir: string,
+): { status: "ingested" | "skipped" | "error"; message?: string } {
+  const typeName = parseBundleTypesRef(ref);
+  if (!typeName) {
+    return { status: "error", message: `not bundle:types ref: ${ref}` };
+  }
+  const key = bundleTypesKey(typeName);
+  if (bundle.symbols[key] || bundle.types?.[key]) {
+    return { status: "skipped" };
+  }
+
+  const fileRef =
+    findPairedFileRef(document, ref) ?? discoverTypesFileRef(rootDir, typeName);
+  if (!fileRef) {
+    return { status: "error", message: `no file:types source for ${ref}` };
+  }
+
+  const fileResult = ingestFileRef(bundle, fileRef, rootDir);
+  if (fileResult.status === "error") return fileResult;
+
+  if (!bundle.symbols[key] && !bundle.types?.[key]) {
+    const src =
+      bundle.symbols[typeName] ??
+      bundle.symbols[fileRef] ??
+      bundle.symbols[`file:${parseFileRef(fileRef)!.relativePath}#${typeName}`];
+    if (!src) {
+      return { status: "error", message: `ingested file but missing types/${typeName}` };
+    }
+    mergeSymbol(bundle, src, [key]);
+  }
+
+  const warmed = Boolean(bundle.symbols[key] || bundle.types?.[key]);
+  if (fileResult.status === "ingested" || warmed) return { status: "ingested" };
+  return { status: "skipped" };
+}
+
 export function ingestContextPlan(document: IslDocument, options: IngestOptions): IngestResult {
   const bundle: ContextBundle = structuredClone(options.bundle);
   ensureMeta(bundle);
@@ -196,7 +283,12 @@ export function ingestContextPlan(document: IslDocument, options: IngestOptions)
       if (result.status === "ingested") ingested.push(ref);
       else if (result.status === "skipped") skipped.push(ref);
       else if (result.message) warnings.push(`${ref}: ${result.message}`);
-    } else {
+    } else if (ref.startsWith("bundle:types/")) {
+      const result = ingestBundleTypesRef(document, bundle, ref, options.rootDir);
+      if (result.status === "ingested") ingested.push(ref);
+      else if (result.status === "skipped") skipped.push(ref);
+      else if (result.message) warnings.push(`${ref}: ${result.message}`);
+    } else if (ref.startsWith("bundle:")) {
       const result = ingestBundleRef(bundle, ref);
       if (result.status === "skipped") skipped.push(ref);
       else warnings.push(`${ref}: not in bundle (non-file ingest not implemented)`);

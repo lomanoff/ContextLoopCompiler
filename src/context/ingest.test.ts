@@ -7,6 +7,7 @@ import type { IslDocument } from "../schemas/isl.js";
 import {
   computeBundleContentHash,
   emptyBundle,
+  ingestBundleTypesRef,
   ingestContextPlan,
   ingestFileRef,
 } from "./ingest.js";
@@ -57,6 +58,11 @@ describe("ingestFileRef", () => {
   });
 });
 
+const docBundleTypesOnly: IslDocument = {
+  ...docWithFileNeed,
+  contextNeeds: [{ refs: ["bundle:types/GreetingMessage"] }],
+};
+
 describe("ingestContextPlan", () => {
   it("merges file symbols and updates bundle hash", () => {
     const root = mkdtempSync(join(tmpdir(), "clc-ingest-plan-"));
@@ -73,5 +79,58 @@ describe("ingestContextPlan", () => {
     assert.ok(result.bundle.symbols["file:types/greeting.ts#GreetingMessage"]);
     assert.match(result.bundle.hash ?? "", /^sha256:[a-f0-9]{64}$/);
     assert.equal(result.bundle.meta?.ingest?.length, 1);
+  });
+
+  it("registers types/ keys and ingests bundle:types without warnings", () => {
+    const root = mkdtempSync(join(tmpdir(), "clc-ingest-types-"));
+    mkdirSync(join(root, "types"), { recursive: true });
+    writeFileSync(
+      join(root, "types", "greeting.ts"),
+      "export interface GreetingMessage { text: string; }\n",
+      "utf8",
+    );
+
+    const bundle = emptyBundle();
+    const result = ingestContextPlan(docWithFileNeed, { bundle, rootDir: root });
+    assert.equal(result.warnings.length, 0);
+    assert.ok(result.bundle.symbols["types/GreetingMessage"]);
+    assert.ok(result.bundle.types?.["types/GreetingMessage"]);
+  });
+
+  it("resolves bundle:types from types/ on disk without file: need", () => {
+    const root = mkdtempSync(join(tmpdir(), "clc-ingest-discover-"));
+    mkdirSync(join(root, "types"), { recursive: true });
+    writeFileSync(
+      join(root, "types", "greeting.ts"),
+      "export interface GreetingMessage { text: string; }\n",
+      "utf8",
+    );
+
+    const bundle = emptyBundle();
+    const result = ingestContextPlan(docBundleTypesOnly, { bundle, rootDir: root });
+    assert.equal(result.warnings.length, 0);
+    assert.ok(result.ingested.includes("bundle:types/GreetingMessage"));
+    assert.ok(result.bundle.symbols["types/GreetingMessage"]);
+  });
+});
+
+describe("ingestBundleTypesRef", () => {
+  it("finds paired file: need in the same CONTEXT group", () => {
+    const root = mkdtempSync(join(tmpdir(), "clc-ingest-pair-"));
+    mkdirSync(join(root, "types"), { recursive: true });
+    writeFileSync(
+      join(root, "types", "greeting.ts"),
+      "export type GreetingMessage = { text: string };\n",
+      "utf8",
+    );
+    const bundle = emptyBundle();
+    const out = ingestBundleTypesRef(
+      docWithFileNeed,
+      bundle,
+      "bundle:types/GreetingMessage",
+      root,
+    );
+    assert.equal(out.status, "ingested");
+    assert.ok(bundle.symbols["types/GreetingMessage"]);
   });
 });

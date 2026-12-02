@@ -92,6 +92,8 @@ npm run closure-example
 node dist/cli.js verify examples/context-closure.isl --bundle examples/closure-bundle.json
 ```
 
+Paired `CONTEXT need` refs: `file:types/<file>.ts#Name` plus `bundle:types/Name` let ingest resolve bundle types from `examples/types/` under `--root` without pre-seeding `bundle.json`. See `docs/isl-command-reference.md` (Context Loop).
+
 Rust skeleton and slot fill from the same VCIR (requires `rustc`/`cargo` for `cargo check`):
 
 ```bash
@@ -132,7 +134,7 @@ The committed `examples/refinement/hello.ledger.json` traces `L0_nl` → `L1_cas
 | `clc fill-rust <file.isl> [-o dir] [--bundle path] [--templates dir] [--skip-cargo]` | Fill `unimplemented!` slots + `cargo check` |
 | `clc vcir <file.isl>` | Print VCIR JSON |
 | `clc context plan <file.isl>` | JSON list of `CONTEXT need` refs |
-| `clc context ingest <file.isl> --bundle path --root dir` | Merge `file:` need slices into bundle (idempotent `meta.ingest` hashes) |
+| `clc context ingest <file.isl> --bundle path --root dir` | Merge `file:` slices and paired `bundle:types/...` from `types/*.ts` under `--root` (idempotent `meta.ingest` hashes) |
 | `clc context closure <file.isl> [--bundle path] [--root dir] [--max-rounds N]` | Loop plan → ingest until ISL bundle refs resolve (JSON `closed`, `remainingNeeds`) |
 | `clc context help` | Context loop subcommands |
 | `clc refine init <ledger.json> --isl path` | Bootstrap ledger with `L3_isl` anchor from ISL source |

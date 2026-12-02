@@ -62,6 +62,7 @@ describe("runContextClosure", () => {
     assert.equal(result.closed, true);
     assert.equal(result.remainingNeeds.length, 0);
     assert.ok(result.rounds >= 1);
+    assert.equal(result.lastIngest?.warnings.length ?? 0, 0);
     assert.match(result.bundleHash ?? "", /^sha256:[a-f0-9]{64}$/);
 
     const vcir = islToVcir(closureDoc);
