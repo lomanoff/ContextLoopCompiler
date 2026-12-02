@@ -297,6 +297,14 @@ clc refine narrow ledger.json
 
 Пример: `examples/refinement/hello.ledger.json` → `examples/hello-module.isl`.
 
+**Compile gate (opt-in):** флаг `--ledger path.json` у `clc verify`, `clc seal`, `clc emit-ts`, `clc emit-rust`, `clc fill-ts` перед компиляцией вызывает ту же проверку, что `clc refine narrow`: `anchor.islPath` (относительно текущего каталога) должен совпадать с компилируемым ISL; при нарушении выход с кодом **`refine.narrow`**. Без `--ledger` поведение прежнее.
+
+```bash
+clc verify examples/hello-module.isl --bundle examples/bundle.json \
+  --ledger examples/refinement/hello.ledger.json
+npm run refined-hello-chain
+```
+
 ---
 
 ## CLI (CLC)
@@ -304,11 +312,12 @@ clc refine narrow ledger.json
 | Команда shell | Действие |
 |---------------|----------|
 | `clc parse <file.isl>` | Разбор и ошибки синтаксиса |
-| `clc verify <file.isl> [--bundle path]` | Verifier v0.3 (GOAL/INVARIANT) + v1 при `IMPORT_MODULE` |
+| `clc verify <file.isl> [--bundle path] [--ledger path]` | Verifier v0.3 (GOAL/INVARIANT) + v1 при `IMPORT_MODULE`; опционально narrow gate |
 | `clc compose <file.isl> [--bundle path]` | Seal-check субмодулей, merge VCIR JSON, verifier v1 |
-| `clc seal <file.isl> [--bundle path]` | Verify + JSON SBP seal |
-| `clc emit-ts <file.isl> [-o dir]` | Скелет TypeScript |
-| `clc emit-rust <file.isl> [-o dir] [--bundle path]` | Скелет Rust (`Cargo.toml`, те же slots из VCIR) |
+| `clc seal <file.isl> [--bundle path] [--ledger path]` | Verify + JSON SBP seal |
+| `clc emit-ts <file.isl> [-o dir] [--ledger path]` | Скелет TypeScript |
+| `clc emit-rust <file.isl> [-o dir] [--bundle path] [--ledger path]` | Скелет Rust (`Cargo.toml`, те же slots из VCIR) |
+| `clc fill-ts <file.isl> [-o dir] [--bundle path] [--ledger path] [--templates dir]` | Заполнить слоты + `tsc --noEmit` |
 | `clc fill-rust <file.isl> [-o dir] [--bundle path] [--templates dir] [--skip-cargo]` | Заполнить `unimplemented!` + `cargo check` |
 | `clc vcir <file.isl>` | Вывести VCIR JSON |
 | `clc context plan <file.isl>` | Список `CONTEXT need` для loop |

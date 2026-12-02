@@ -27,6 +27,7 @@ import {
   saveLedger,
 } from "./refinement/ledger-ops.js";
 import { validateMonotonicNarrowing } from "./refinement/narrow.js";
+import { runRefinementCompileGate } from "./refinement/gate.js";
 
 const program = new Command();
 
@@ -55,6 +56,19 @@ function printVerifyIssues(issues: VerifyIssue[]): void {
   }
 }
 
+function runRefinementGateOrExit(islPath: string, ledgerPath: string | undefined): boolean {
+  if (!ledgerPath) return true;
+  const gate = runRefinementCompileGate({ ledgerPath, islPath });
+  if (!gate.ok) {
+    for (const issue of gate.issues) {
+      console.error(`${issue.code}: ${issue.message}`);
+    }
+    process.exitCode = 1;
+    return false;
+  }
+  return true;
+}
+
 program
   .command("compose <isl>")
   .description("Verify sealed submodules (IMPORT_MODULE), merge VCIR, run verifier v1")
@@ -74,7 +88,9 @@ program
   .command("seal <isl>")
   .description("Verify ISL → VCIR and emit Sealed Build Packet (SBP) metadata as JSON")
   .option("--bundle <path>", "Context Bundle JSON")
-  .action((islPath: string, opts: { bundle?: string }) => {
+  .option("--ledger <path>", "Refinement ledger: run narrow gate before compile")
+  .action((islPath: string, opts: { bundle?: string; ledger?: string }) => {
+    if (!runRefinementGateOrExit(islPath, opts.ledger)) return;
     const source = readFileSync(islPath, "utf8");
     const { document, errors } = loadIsl(islPath);
     if (errors.length > 0) {
@@ -108,7 +124,9 @@ program
   .command("verify <isl>")
   .description("Verify ISL (parse + v0 checks against optional Context Bundle)")
   .option("--bundle <path>", "Context Bundle JSON")
-  .action((islPath: string, opts: { bundle?: string }) => {
+  .option("--ledger <path>", "Refinement ledger: run narrow gate before compile")
+  .action((islPath: string, opts: { bundle?: string; ledger?: string }) => {
+    if (!runRefinementGateOrExit(islPath, opts.ledger)) return;
     const { document, errors } = loadIsl(islPath);
     if (errors.length > 0) {
       for (const e of errors) console.error(e);
@@ -138,9 +156,10 @@ program
 
 function emitIslToDir(
   islPath: string,
-  opts: { out: string; bundle?: string; skipVerify?: boolean },
+  opts: { out: string; bundle?: string; skipVerify?: boolean; ledger?: string },
   emit: (vcir: ReturnType<typeof islToVcir>) => { path: string; content: string }[],
 ) {
+  if (!runRefinementGateOrExit(islPath, opts.ledger)) return;
   const { document, errors } = loadIsl(islPath);
   if (errors.length > 0) {
     for (const e of errors) console.error(e);
@@ -172,26 +191,33 @@ program
   .description("Emit TypeScript skeleton from verified ISL → VCIR")
   .option("-o, --out <dir>", "Output directory", "generated")
   .option("--bundle <path>", "Context Bundle JSON")
+  .option("--ledger <path>", "Refinement ledger: run narrow gate before compile")
   .option("--skip-verify", "Emit even if verification fails")
-  .action((islPath: string, opts: { out: string; bundle?: string; skipVerify?: boolean }) => {
-    emitIslToDir(islPath, opts, emitTypeScriptSkeleton);
-  });
+  .action(
+    (islPath: string, opts: { out: string; bundle?: string; skipVerify?: boolean; ledger?: string }) => {
+      emitIslToDir(islPath, opts, emitTypeScriptSkeleton);
+    },
+  );
 
 program
   .command("emit-rust <isl>")
   .description("Emit Rust skeleton from verified ISL → VCIR")
   .option("-o, --out <dir>", "Output directory", "generated-rust")
   .option("--bundle <path>", "Context Bundle JSON")
+  .option("--ledger <path>", "Refinement ledger: run narrow gate before compile")
   .option("--skip-verify", "Emit even if verification fails")
-  .action((islPath: string, opts: { out: string; bundle?: string; skipVerify?: boolean }) => {
-    emitIslToDir(islPath, opts, emitRustSkeleton);
-  });
+  .action(
+    (islPath: string, opts: { out: string; bundle?: string; skipVerify?: boolean; ledger?: string }) => {
+      emitIslToDir(islPath, opts, emitRustSkeleton);
+    },
+  );
 
 program
   .command("fill-ts <isl>")
   .description("Fill SLOT stubs in emitted TypeScript, then typecheck with tsc --noEmit")
   .option("-o, --out <dir>", "Emitted TypeScript directory", "generated")
   .option("--bundle <path>", "Context Bundle JSON (for verify)")
+  .option("--ledger <path>", "Refinement ledger: run narrow gate before compile")
   .option("--templates <dir>", "Slot fill templates (*.template)", "examples/slots")
   .option(
     "--llm <mode>",
@@ -205,12 +231,14 @@ program
       opts: {
         out: string;
         bundle?: string;
+        ledger?: string;
         templates: string;
         llm?: string;
         skipVerify?: boolean;
         skipTsc?: boolean;
       },
     ) => {
+      if (!runRefinementGateOrExit(islPath, opts.ledger)) return;
       const { document, errors } = loadIsl(islPath);
       if (errors.length > 0) {
         for (const e of errors) console.error(e);

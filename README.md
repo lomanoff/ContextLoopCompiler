@@ -119,18 +119,26 @@ node dist/cli.js refine add examples/refinement/hello.ledger.json --level L0_nl 
 
 The committed `examples/refinement/hello.ledger.json` traces `L0_nl` → `L1_cases` → `L2_sketch` → anchored `L3_isl` (`examples/hello-module.isl`).
 
+Opt-in **compile gate**: pass `--ledger` to `verify`, `seal`, `emit-ts`, `emit-rust`, or `fill-ts` to run `refine narrow` first. The ledger `anchor.islPath` (resolved from the cwd) must match the ISL being compiled; failures exit with code `refine.narrow`.
+
+```bash
+node dist/cli.js verify examples/hello-module.isl --bundle examples/bundle.json \
+  --ledger examples/refinement/hello.ledger.json
+npm run refined-hello-chain
+```
+
 ## CLI (MVP)
 
 | Command | Description |
 |---------|-------------|
 | `clc parse <file.isl>` | Syntax check |
-| `clc verify <file.isl> [--bundle path]` | Verifier v0.3/v1 (CFG, refs, GOAL/INVARIANT predicates) + semantic governor |
+| `clc verify <file.isl> [--bundle path] [--ledger path]` | Verifier v0.3/v1 (CFG, refs, GOAL/INVARIANT predicates) + semantic governor; optional refinement narrow gate |
 | `clc compose <file.isl> [--bundle path]` | Merge `IMPORT_MODULE` sealed VCIR + boundary checks |
-| `clc seal <file.isl> [--bundle path]` | Verify then emit SBP seal JSON |
+| `clc seal <file.isl> [--bundle path] [--ledger path]` | Verify then emit SBP seal JSON |
 | `clc governor check <file.isl> [--bundle path]` | JSON report for dangerous STEP effects |
-| `clc emit-ts <file.isl> [-o dir] [--bundle path]` | TypeScript skeleton |
-| `clc emit-rust <file.isl> [-o dir] [--bundle path]` | Rust skeleton + minimal `Cargo.toml` |
-| `clc fill-ts <file.isl> [-o dir] [--bundle path] [--templates dir] [--llm dry-run\|openai]` | Fill slots + `tsc --noEmit` |
+| `clc emit-ts <file.isl> [-o dir] [--bundle path] [--ledger path]` | TypeScript skeleton |
+| `clc emit-rust <file.isl> [-o dir] [--bundle path] [--ledger path]` | Rust skeleton + minimal `Cargo.toml` |
+| `clc fill-ts <file.isl> [-o dir] [--bundle path] [--ledger path] [--templates dir] [--llm dry-run\|openai]` | Fill slots + `tsc --noEmit` |
 | `clc fill-rust <file.isl> [-o dir] [--bundle path] [--templates dir] [--skip-cargo]` | Fill `unimplemented!` slots + `cargo check` |
 | `clc vcir <file.isl>` | Print VCIR JSON |
 | `clc context plan <file.isl>` | JSON list of `CONTEXT need` refs |
