@@ -16,3 +16,7 @@ export type {
 } from "./llm-provider.js";
 export { ensureFillTsconfig, runTscOracle } from "./tsc-oracle.js";
 export type { TscOracleResult } from "./tsc-oracle.js";
+export { fillRustModules, fillRustSlotStubsInSource, resolveRustSlotBody } from "./rust.js";
+export type { FillRustOptions } from "./rust.js";
+export { runCargoOracle, isCargoAvailable, resolveCargoManifest } from "./cargo-oracle.js";
+export type { CargoOracleResult } from "./cargo-oracle.js";

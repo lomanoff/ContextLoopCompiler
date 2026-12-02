@@ -1,6 +1,6 @@
 import type { Vcir } from "../schemas/vcir.js";
 
-function slotToRustFnName(slotId: string): string {
+export function slotToRustFnName(slotId: string): string {
   const safe = slotId.replace(/[^a-zA-Z0-9_]/g, "_");
   return safe
     .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
@@ -8,7 +8,7 @@ function slotToRustFnName(slotId: string): string {
     .toLowerCase();
 }
 
-function sanitizeModuleName(name: string): string {
+export function sanitizeModuleName(name: string): string {
   return name.replace(/[^a-zA-Z0-9_]/g, "_").toLowerCase();
 }
 

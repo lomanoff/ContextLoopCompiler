@@ -76,10 +76,17 @@ npm run closure-example
 node dist/cli.js verify examples/context-closure.isl --bundle examples/closure-bundle.json
 ```
 
-Rust skeleton from the same VCIR (requires `rustc`/`cargo` only for `rust-check-example`):
+Rust skeleton and slot fill from the same VCIR (requires `rustc`/`cargo` for `cargo check`):
+
+```bash
+npm run rust-hello-chain
+```
+
+Or step by step:
 
 ```bash
 npm run emit-rust-example
+node dist/cli.js fill-rust examples/hello-module.isl --bundle examples/bundle.json -o examples/generated-rust
 npm run rust-check-example
 ```
 
@@ -95,6 +102,7 @@ npm run rust-check-example
 | `clc emit-ts <file.isl> [-o dir] [--bundle path]` | TypeScript skeleton |
 | `clc emit-rust <file.isl> [-o dir] [--bundle path]` | Rust skeleton + minimal `Cargo.toml` |
 | `clc fill-ts <file.isl> [-o dir] [--bundle path] [--templates dir] [--llm dry-run\|openai]` | Fill slots + `tsc --noEmit` |
+| `clc fill-rust <file.isl> [-o dir] [--bundle path] [--templates dir] [--skip-cargo]` | Fill `unimplemented!` slots + `cargo check` |
 | `clc vcir <file.isl>` | Print VCIR JSON |
 | `clc context plan <file.isl>` | JSON list of `CONTEXT need` refs |
 | `clc context ingest <file.isl> --bundle path --root dir` | Merge `file:` need slices into bundle (idempotent `meta.ingest` hashes) |

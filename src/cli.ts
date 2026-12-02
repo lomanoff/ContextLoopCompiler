@@ -11,8 +11,10 @@ import { contextPlanRefs } from "./context/plan.js";
 import { emptyBundle, ingestContextPlan } from "./context/ingest.js";
 import { runContextClosure } from "./context/closure.js";
 import { fillTypeScriptModules } from "./fill/typescript.js";
+import { fillRustModules } from "./fill/rust.js";
 import { parseLlmProviderId, defaultLlmProviderFromEnv } from "./fill/llm-provider.js";
 import { runTscOracle } from "./fill/tsc-oracle.js";
+import { runCargoOracle } from "./fill/cargo-oracle.js";
 import { checkVcirGovernor } from "./governor/check.js";
 import { verifyVcir, type VerifyIssue } from "./verify/verifier.js";
 import { buildSbpSeal } from "./seal/index.js";
@@ -259,6 +261,77 @@ program
         return;
       }
       console.log("fill-ts: tsc ok");
+    },
+  );
+
+program
+  .command("fill-rust <isl>")
+  .description("Fill SLOT unimplemented! stubs in emitted Rust, then cargo check")
+  .option("-o, --out <dir>", "Emitted Rust crate directory", "generated-rust")
+  .option("--bundle <path>", "Context Bundle JSON (for verify)")
+  .option("--templates <dir>", "Slot fill templates (*.template)", "examples/slots")
+  .option("--skip-verify", "Fill even if verification fails")
+  .option("--skip-cargo", "Fill only; do not run cargo check")
+  .action(
+    (
+      islPath: string,
+      opts: {
+        out: string;
+        bundle?: string;
+        templates: string;
+        skipVerify?: boolean;
+        skipCargo?: boolean;
+      },
+    ) => {
+      const { document, errors } = loadIsl(islPath);
+      if (errors.length > 0) {
+        for (const e of errors) console.error(e);
+        process.exitCode = 1;
+        return;
+      }
+      const bundle = loadBundle(opts.bundle);
+      const vcir = islToVcir(document);
+      if (document.verify !== false && !opts.skipVerify) {
+        const result = verifyVcir(vcir, document, bundle);
+        if (!result.ok) {
+          printVerifyIssues(result.issues);
+          process.exitCode = 1;
+          return;
+        }
+      }
+      const outDir = resolve(opts.out);
+      const templateDir = resolve(opts.templates);
+      let fillResult: { paths: string[]; filled: string[] };
+      try {
+        fillResult = fillRustModules(vcir, outDir, { templateDir });
+      } catch (err) {
+        console.error(err instanceof Error ? err.message : String(err));
+        process.exitCode = 1;
+        return;
+      }
+      for (const p of fillResult.paths) {
+        console.log(`filled ${p}`);
+      }
+      for (const id of fillResult.filled) {
+        console.log(`  slot ${id}`);
+      }
+      if (opts.skipCargo) {
+        console.log("fill-rust: ok (cargo skipped)");
+        return;
+      }
+      const cargo = runCargoOracle(outDir);
+      if (cargo.skipped) {
+        console.log(`fill-rust: ok (cargo skipped: ${cargo.skipReason})`);
+        return;
+      }
+      if (cargo.stdout) process.stdout.write(cargo.stdout);
+      if (cargo.stderr) process.stderr.write(cargo.stderr);
+      if (!cargo.ok) {
+        console.error("fill-rust: cargo check failed");
+        process.exitCode = 1;
+        return;
+      }
+      console.log("fill-rust: cargo ok");
     },
   );
 
