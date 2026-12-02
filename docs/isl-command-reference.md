@@ -258,6 +258,32 @@ EMIT sbp
 
 ---
 
+## Refinement Ledger
+
+**Refinement Ledger** — JSON-журнал сужения намерения: `L0_nl` → `L1_cases` → `L2_sketch` → `L3_isl` (утверждённый ISL). Каждая запись: `id`, `level`, `content` (строка или JSON), `parentId`, `hash` (sha256 канонического payload), опционально `createdAt`. Файл: `refinement-ledger/0.1`, поле `chainHash` над цепочкой `hash` записей, `anchor.entryId` указывает на якорь `L3_isl`.
+
+Схема: `src/schemas/ledger.ts`. Хеши — те же правила, что у SBP (`stableStringify` + `sha256:`).
+
+| Уровень | Содержимое |
+|---------|------------|
+| `L0_nl` | Черновик на естественном языке |
+| `L1_cases` | Кейсы; в JSON можно передать `effects: [...]` для проверки сужения |
+| `L2_sketch` | Эскиз CFG / шагов (текст или ISL-подобные строки) |
+| `L3_isl` | Полный текст ISL (якорь после human sign-off) |
+
+**Сужение (MVP):** `clc refine narrow` сравнивает явные `CAPABILITY` / `STEP` и опциональный массив `effects` в JSON с эффектами якорного `L3_isl`; шаг не должен **расширять** набор относительно утверждённого ISL. Эвристика без NLP.
+
+```bash
+clc refine init ledger.json --isl examples/hello-module.isl
+clc refine add ledger.json --level L1_cases --json '{"cases":[...],"effects":["pure","io:write"]}'
+clc refine show ledger.json
+clc refine narrow ledger.json
+```
+
+Пример: `examples/refinement/hello.ledger.json` → `examples/hello-module.isl`.
+
+---
+
 ## CLI (CLC)
 
 | Команда shell | Действие |
@@ -273,6 +299,10 @@ EMIT sbp
 | `clc context plan <file.isl>` | Список `CONTEXT need` для loop |
 | `clc context ingest <file.isl> --bundle path --root dir` | Влить `file:` срезы в Context Bundle (идемпотентно, `meta.ingest`) |
 | `clc context closure <file.isl> [--bundle path] [--root dir] [--max-rounds N]` | Цикл plan→ingest, пока ссылки bundle в ISL не закроются; JSON `{ closed, rounds, remainingNeeds[], bundlePath?, bundleHash? }` |
+| `clc refine init <ledger.json> --isl <file.isl>` | Якорь `L3_isl` из ISL |
+| `clc refine add <ledger.json> --level L* [--text \| --json] [--parent id]` | Новая запись + пересчёт `chainHash` |
+| `clc refine show <ledger.json>` | JSON журнала |
+| `clc refine narrow <ledger.json>` | Проверка сужения vs якорь L3 |
 
 **Context Bundle (closure):** обязательны `version` и `symbols`; для идемпотентного ingest — `meta.ingest[]` с `{ ref, contentHash }`; после ingest — `hash` (sha256 контента без поля hash). Старые `examples/bundle.json` и `bundle-order.json` без `meta` остаются валидными.
 

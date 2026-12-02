@@ -7,15 +7,16 @@ TypeScript CLI for **AI-VCI**: parse **ISL** intent specs, lower to **VCIR**, ru
 This package implements the first milestones of the [Context Loop Compiler](https://github.com/lomanoff/sourcetree-) pipeline:
 
 1. **Context Bundle** — frozen symbols/types (JSON schema via Zod)
-2. **ISL** — line-oriented command language (`*.isl`)
-3. **VCIR** — verified codegen IR (CFG, effects, slots)
-4. **Verifier v0.3/v1** — CFG reachability, effects ⊆ capabilities, bundle ref resolution, **GOAL** / **INVARIANT** predicate checks (executable mini-lang); **v1** on composed VCIR (`IMPORT_MODULE`, `module:` refs)
-5. **Semantic Governor** — dangerous effects (`net`, `exec`, `db`, `io:write`) gated via `CAPABILITY` / `DENY` / `SHIELD`
-6. **Modular compose** — seal submodules, merge VCIR at interface boundaries (`clc compose`)
-7. **SBP seal** — content hash over bundle + ISL + VCIR + verifier version (`clc seal`)
-8. **TypeScript backend** — skeleton `.ts` files; slots throw until filled
-9. **Slot fill** — deterministic placeholders or `examples/slots/*.template`, then `tsc --noEmit` oracle
-10. **Rust backend** — skeleton crate (`Cargo.toml`, module tree); slots `unimplemented!` until filled (`clc emit-rust`)
+2. **Refinement Ledger** — structured NL → cases → sketch → approved ISL with deterministic content hashes (`clc refine`)
+3. **ISL** — line-oriented command language (`*.isl`)
+4. **VCIR** — verified codegen IR (CFG, effects, slots)
+5. **Verifier v0.3/v1** — CFG reachability, effects ⊆ capabilities, bundle ref resolution, **GOAL** / **INVARIANT** predicate checks (executable mini-lang); **v1** on composed VCIR (`IMPORT_MODULE`, `module:` refs)
+6. **Semantic Governor** — dangerous effects (`net`, `exec`, `db`, `io:write`) gated via `CAPABILITY` / `DENY` / `SHIELD`
+7. **Modular compose** — seal submodules, merge VCIR at interface boundaries (`clc compose`)
+8. **SBP seal** — content hash over bundle + ISL + VCIR + verifier version (`clc seal`)
+9. **TypeScript backend** — skeleton `.ts` files; slots throw until filled
+10. **Slot fill** — deterministic placeholders or `examples/slots/*.template`, then `tsc --noEmit` oracle
+11. **Rust backend** — skeleton crate (`Cargo.toml`, module tree); slots `unimplemented!` until filled (`clc emit-rust`)
 
 ## Documentation
 
@@ -105,6 +106,17 @@ node dist/cli.js fill-rust examples/hello-module.isl --bundle examples/bundle.js
 npm run rust-check-example
 ```
 
+Refinement ledger (bootstrap from approved ISL, append NL steps, check monotonic narrowing):
+
+```bash
+node dist/cli.js refine init examples/refinement/hello.ledger.json --isl examples/hello-module.isl
+node dist/cli.js refine show examples/refinement/hello.ledger.json
+node dist/cli.js refine narrow examples/refinement/hello.ledger.json
+node dist/cli.js refine add examples/refinement/hello.ledger.json --level L0_nl --text "Greet user safely" --parent e2
+```
+
+The committed `examples/refinement/hello.ledger.json` traces `L0_nl` → `L1_cases` → `L2_sketch` → anchored `L3_isl` (`examples/hello-module.isl`).
+
 ## CLI (MVP)
 
 | Command | Description |
@@ -123,6 +135,10 @@ npm run rust-check-example
 | `clc context ingest <file.isl> --bundle path --root dir` | Merge `file:` need slices into bundle (idempotent `meta.ingest` hashes) |
 | `clc context closure <file.isl> [--bundle path] [--root dir] [--max-rounds N]` | Loop plan → ingest until ISL bundle refs resolve (JSON `closed`, `remainingNeeds`) |
 | `clc context help` | Context loop subcommands |
+| `clc refine init <ledger.json> --isl path` | Bootstrap ledger with `L3_isl` anchor from ISL source |
+| `clc refine add <ledger.json> --level L* [--text \| --json] [--parent id]` | Append step; recompute entry + chain hash |
+| `clc refine show <ledger.json>` | Validated ledger JSON |
+| `clc refine narrow <ledger.json>` | Reject steps that widen effects vs L3 anchor (heuristic) |
 
 ## LLM slot fill (hook)
 
@@ -145,7 +161,8 @@ node dist/cli.js fill-ts examples/hello-module.isl --bundle examples/bundle.json
 
 ```
 clc/
-  src/schemas/    # Zod: Context Bundle, ISL document, VCIR
+  src/schemas/    # Zod: Context Bundle, ISL document, VCIR, Refinement Ledger
+  src/refinement/ # Ledger hashes, narrow heuristics
   src/parser/     # ISL tokenizer + AST
   src/compile/    # ISL → VCIR
   src/governor/   # Semantic Governor (policy + governStep)
@@ -155,7 +172,7 @@ clc/
   src/emit/       # TypeScript + Rust backends
   src/fill/       # Slot fill, llm-provider hook, tsc oracle
   src/context/    # plan + ingest
-  examples/       # hello-module, order-cancel, mod-a/mod-b/mod-c/compose.isl, bundle JSON, slots/*.template
+  examples/       # hello-module, refinement/hello.ledger.json, order-cancel, compose chain, slots/*.template
 ```
 
 ## Dogfooding

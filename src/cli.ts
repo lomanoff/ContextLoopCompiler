@@ -19,6 +19,14 @@ import { checkVcirGovernor } from "./governor/check.js";
 import { verifyVcir, type VerifyIssue } from "./verify/verifier.js";
 import { buildSbpSeal } from "./seal/index.js";
 import { composeIslToVcir } from "./compose/index.js";
+import { RefinementLevelSchema } from "./schemas/ledger.js";
+import {
+  addLedgerEntry,
+  initLedgerFromIsl,
+  loadLedger,
+  saveLedger,
+} from "./refinement/ledger-ops.js";
+import { validateMonotonicNarrowing } from "./refinement/narrow.js";
 
 const program = new Command();
 
@@ -494,6 +502,122 @@ program
       return;
     }
     console.log("parse: ok");
+  });
+
+const refine = program.command("refine").description("Refinement Ledger (NL → approved ISL)");
+
+refine
+  .command("init <ledger.json>")
+  .description("Bootstrap ledger with L3_isl anchor from an ISL file")
+  .requiredOption("--isl <path>", "Approved ISL source file")
+  .action((ledgerPath: string, opts: { isl: string }) => {
+    const islPath = resolve(opts.isl);
+    const source = readFileSync(islPath, "utf8");
+    const ledger = initLedgerFromIsl(islPath, source);
+    const out = resolve(ledgerPath);
+    saveLedger(out, ledger);
+    console.log(
+      JSON.stringify(
+        { ledgerPath: out, anchorEntryId: ledger.anchor?.entryId, chainHash: ledger.chainHash },
+        null,
+        2,
+      ),
+    );
+  });
+
+refine
+  .command("add <ledger.json>")
+  .description("Append a refinement step; recompute entry and chain hashes")
+  .requiredOption("--level <level>", "L0_nl | L1_cases | L2_sketch | L3_isl")
+  .option("--text <text>", "String content for the entry")
+  .option("--json <json>", "JSON object content (overrides --text)")
+  .option("--parent <id>", "parent entry id (default: last entry)")
+  .action(
+    (
+      ledgerPath: string,
+      opts: { level: string; text?: string; json?: string; parent?: string },
+    ) => {
+      let level: ReturnType<typeof RefinementLevelSchema.parse>;
+      try {
+        level = RefinementLevelSchema.parse(opts.level);
+      } catch {
+        console.error(`refine add: invalid --level ${opts.level}`);
+        process.exitCode = 1;
+        return;
+      }
+      let content: string | Record<string, unknown>;
+      if (opts.json) {
+        try {
+          const parsed = JSON.parse(opts.json) as unknown;
+          if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
+            throw new Error("content must be a JSON object");
+          }
+          content = parsed as Record<string, unknown>;
+        } catch (err) {
+          console.error(err instanceof Error ? err.message : String(err));
+          process.exitCode = 1;
+          return;
+        }
+      } else if (opts.text !== undefined) {
+        content = opts.text;
+      } else {
+        console.error("refine add: provide --text or --json");
+        process.exitCode = 1;
+        return;
+      }
+      const path = resolve(ledgerPath);
+      let ledger;
+      try {
+        ledger = loadLedger(path);
+      } catch (err) {
+        console.error(err instanceof Error ? err.message : String(err));
+        process.exitCode = 1;
+        return;
+      }
+      const parentId = opts.parent !== undefined ? opts.parent : undefined;
+      const updated = addLedgerEntry(ledger, {
+        level,
+        content,
+        parentId: parentId === undefined ? undefined : parentId,
+      });
+      saveLedger(path, updated);
+      const last = updated.entries[updated.entries.length - 1]!;
+      console.log(
+        JSON.stringify(
+          { entryId: last.id, level: last.level, hash: last.hash, chainHash: updated.chainHash },
+          null,
+          2,
+        ),
+      );
+    },
+  );
+
+refine
+  .command("show <ledger.json>")
+  .description("Print ledger JSON (validated)")
+  .action((ledgerPath: string) => {
+    try {
+      const ledger = loadLedger(resolve(ledgerPath));
+      console.log(JSON.stringify(ledger, null, 2));
+    } catch (err) {
+      console.error(err instanceof Error ? err.message : String(err));
+      process.exitCode = 1;
+    }
+  });
+
+refine
+  .command("narrow <ledger.json>")
+  .description("Validate steps do not widen capabilities/effects vs L3 anchor")
+  .action((ledgerPath: string) => {
+    try {
+      const ledger = loadLedger(resolve(ledgerPath));
+      const result = validateMonotonicNarrowing(ledger);
+      console.log(JSON.stringify(result, null, 2));
+      if (!result.ok) process.exitCode = 1;
+    } catch (err) {
+      console.error(err instanceof Error ? err.message : String(err));
+      process.exitCode = 1;
+    }
   });
 
 program.parseAsync(process.argv);

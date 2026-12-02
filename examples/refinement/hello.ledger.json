@@ -1,0 +1,53 @@
+{
+  "version": "refinement-ledger/0.1",
+  "anchor": {
+    "islPath": "/agent/repos/ContextLoopCompiler/examples/hello-module.isl",
+    "entryId": "e0"
+  },
+  "chainHash": "sha256:8f78540771b8c4768403116659685e1e45311bc8d842ac6fafdfc1b6bc809756",
+  "entries": [
+    {
+      "id": "e0",
+      "level": "L3_isl",
+      "content": "# CLC MVP example — hello module with one slot\nMANIFEST hello-clc 0.0.1\nREQUIRE bundle@sha256:fixture-hello\nTARGET typescript default\n\nCAPABILITY pure io:write\n\nGOAL main \"state == Done\"\nINVARIANT safe \"!has(uncommitted_net)\"\n\nMODULE hello\nINTERFACE Greeter\nIMPORT bundle:types/GreetingMessage as GreetingMessage\n\nNODE start start\nNODE greet step\nNODE end end\nEDGE start greet\nEDGE greet end\n\nSTEP greet io:write slot:greetImpl\nSLOT greetImpl \"(name: string) => void\"\nFILL greetImpl llm\nALLOW_IMPORT greetImpl bundle:types/GreetingMessage\n\nEXPORT greetImpl run_hello\nEND\n\nCONTEXT need bundle:types/GreetingMessage bundle:policies/safe-io\n\nFALLBACK on_fail halt\nVERIFY on\nEMIT skeleton",
+      "parentId": null,
+      "hash": "sha256:38c5de92c9b602eab9d83ad939ba1838344ea6a9485cc855562260c346fc6143"
+    },
+    {
+      "id": "e1",
+      "level": "L2_sketch",
+      "content": "MODULE hello: NODE start -> greet (io:write) -> end",
+      "parentId": "e0",
+      "hash": "sha256:68230e05aafbe11e662618c5ee36f6730f770797b98252c179524f754aebe910"
+    },
+    {
+      "id": "e2",
+      "level": "L1_cases",
+      "content": {
+        "cases": [
+          {
+            "id": "happy",
+            "description": "Greet with a non-empty name"
+          },
+          {
+            "id": "empty",
+            "description": "Skip or noop for empty name"
+          }
+        ],
+        "effects": [
+          "pure",
+          "io:write"
+        ]
+      },
+      "parentId": "e1",
+      "hash": "sha256:cee243bfb7e610e6707265961532796acdd5280ee0d37818f9786bda693ae4b3"
+    },
+    {
+      "id": "e3",
+      "level": "L0_nl",
+      "content": "Сделать модуль приветствия: безопасный вывод в консоль, без сети.",
+      "parentId": "e2",
+      "hash": "sha256:c542be58d682466401a0ef66984482052d6c391ebbf194af5cc7262835ee0844"
+    }
+  ]
+}
